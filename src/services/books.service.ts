@@ -135,7 +135,7 @@ class BookServices {
       if (filters?.genres?.length) whereQueries.push(where("genre", "array-contains-any", filters.genres));
 
       let q: Query = query(this.booksRef, ...whereQueries);
-      console.log(whereQueries, filters)
+      // console.log(whereQueries, filters)
 
       const paginate = filters?.pagination;
       if (paginate?.orderByField) 

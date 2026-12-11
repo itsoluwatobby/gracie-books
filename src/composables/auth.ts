@@ -82,8 +82,9 @@ class UserAuthenticationAPI {
       const userCredential = await signInWithPopup(auth, provider)
       return userCredential.user;
     } catch(error: any) {
-      const errorCode = error.code;
-      throw new Error(errorCode);
+      // Not every failure here is a FirebaseError with a `.code` — popup/storage
+      // issues can throw a raw browser exception that only has `.message`.
+      throw new Error(error.code ?? error.message);
     }
   };
 
@@ -98,8 +99,7 @@ class UserAuthenticationAPI {
       const userCredential = await signInWithPopup(auth, provider)
       return userCredential.user;
     } catch(error: any) {
-      const errorCode = error.code;
-      throw new Error(errorCode);
+      throw new Error(error.code ?? error.message);
     }
   };
 
@@ -124,7 +124,7 @@ class UserAuthenticationAPI {
     };
   }
 
-  async login({ signInMethod, credentials }: SignupProps): Promise<any> {
+  async login({ signInMethod, credentials }: SignupProps): Promise<Partial<UserInfo>> {
     let user: User;
     if (signInMethod === "password") {
       user = await this.loginWithEmailAndPassword(credentials!);
@@ -137,7 +137,7 @@ class UserAuthenticationAPI {
     return this.constructUserInfo(user, signInMethod);
   };
 
-  async signup({ signInMethod, credentials }: SignupProps) {
+  async signup({ signInMethod, credentials }: SignupProps): Promise<Partial<UserInfo>> {
     let user: User;
     if (signInMethod === "password") {
       try {
@@ -148,15 +148,12 @@ class UserAuthenticationAPI {
         )
         user = userCredential.user;
       } catch(error: any) {
-        const errorCode = error.code;
-        throw new Error(errorCode);
+        throw new Error(error.code ?? error.message);
       }
+    } else if (signInMethod === "google.com") {
+      user = await this.loginWithGoogle();
     } else {
-      if (signInMethod === "google.com") {
-        user = await this.loginWithGoogle();
-      } else {
-        user = await this.loginWithApple();
-      }
+      user = await this.loginWithApple();
     }
 
     return this.constructUserInfo(user, signInMethod);

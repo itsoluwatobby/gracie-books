@@ -10,6 +10,31 @@ import toast from 'react-hot-toast';
 import { userService } from '../services';
 import { GoogleSignupbutton } from '../components/ui/GoogleSignupbutton';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const resolveAuthErrorMessage = (err: any): string => {
+  const errCode = err.message;
+  if (err?.response?.data) {
+    return err?.response?.data?.message || err.message;
+  }
+  switch (errCode) {
+    case "auth/invalid-email":
+      return "Please enter a valid email address";
+    case "auth/user-not-found":
+      return "No account found with this email";
+    case "auth/missing-email":
+      return "Please provide an email";
+    case "auth/invalid-credential":
+      return "Bad credentials";
+    case "auth/email-already-in-use":
+      return "Email already taken";
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+      return "An error occurred";
+    default:
+      return errCode || "Error! Try again";
+  }
+};
+
 const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,55 +52,19 @@ const LoginPage: React.FC = () => {
   const handleSubmit = async (signInMethod: SignInMethodTypes) => {
     setError('');
     setIsLoading(true);
-    
+
     try {
-      let res: Partial<UserInfo> | null = null;
-      if (signInMethod === "password") {
-        res = await userAuthenticationAPI.login(
-          {
-            signInMethod,
-            credentials: { email, password },
-          },
-        );
-      } else {
-        res = await userAuthenticationAPI.login({ signInMethod });
-      }
+      const res = signInMethod === "password"
+        ? await userAuthenticationAPI.login({ signInMethod, credentials: { email, password } })
+        : await userAuthenticationAPI.login({ signInMethod });
+
       const user = await userService.addUser(res);
       setUser(user);
       setIsAuthenticated(true);
       navigate(`/${redirectTo}`);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
-      const errCode = err.message;
-
-      let message = "";
-      if (!err?.response?.data) {
-        switch(errCode) {
-          case "auth/invalid-email":
-            message = "Please enter a valid email address";
-            break;
-          case "auth/user-not-found":
-            message = "No account found with this email";
-            break;
-          case "auth/missing-email":
-            message = "Please provide an email";
-            break;
-          case "auth/invalid-credential":
-            message = "Bad credentials";
-            break;
-          case "auth/email-already-in-use":
-            message = "Email already taken";
-            break;
-          case "auth/popup-closed-by-user":
-            message = "An error occurred";
-            break;
-          default:
-            message = errCode || "Error! Try again";
-        } 
-      } else {
-        message = err?.response?.data?.message || err.message;
-      }
-
+      const message = resolveAuthErrorMessage(err);
       toast.error(message);
       setError(message);
     } finally {

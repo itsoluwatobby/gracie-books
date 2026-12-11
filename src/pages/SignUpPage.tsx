@@ -20,6 +20,30 @@ const initDetails = {
   confirmPassword: "",
 }
 
+const resolveAuthErrorMessage = (err: any): string => {
+  const errCode = err.message;
+  if (err?.response?.data) {
+    return err?.response?.data?.message || err.message;
+  }
+  switch (errCode) {
+    case "auth/invalid-email":
+      return "Please enter a valid email address";
+    case "auth/user-not-found":
+      return "No account found with this email";
+    case "auth/missing-email":
+      return "Please provide an email";
+    case "auth/invalid-credential":
+      return "Bad credentials";
+    case "auth/email-already-in-use":
+      return "Email already taken";
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+      return "An error occurred";
+    default:
+      return errCode || "Error! Try again";
+  }
+};
+
 const SignUpPage: React.FC = () => {
   const [userDetails, setUserDetails] = useState(initDetails);
   const [error, setError] = useState('');
@@ -68,9 +92,9 @@ const SignUpPage: React.FC = () => {
     setError('');
 
     // if (!validateForm()) return;
-    
+
     setIsLoading(true);
-    
+
     try {
       let user: Partial<UserInfo> | null = null;
       if (signInMethod === "password") {
@@ -80,7 +104,6 @@ const SignUpPage: React.FC = () => {
             credentials: { email, password },
           },
         );
-        console.log(user)
         user = await userService.addUser({ ...res, fullName });
         setUserDetails(initDetails);
       } else {
@@ -91,36 +114,7 @@ const SignUpPage: React.FC = () => {
       setIsAuthenticated(true);
       navigate('/');
     } catch (err: any) {
-      const errCode = err.message;
-
-      let message = "";
-      if (!err?.response?.data) {
-        switch(errCode) {
-          case "auth/invalid-email":
-            message = "Please enter a valid email address";
-            break;
-          case "auth/user-not-found":
-            message = "No account found with this email";
-            break;
-          case "auth/missing-email":
-            message = "Please provide an email";
-            break;
-          case "auth/invalid-credential":
-            message = "Bad credentials";
-            break;
-          case "auth/email-already-in-use":
-            message = "Email already taken";
-            break;
-          case "auth/popup-closed-by-user":
-            message = "An error occurred";
-            break;
-          default:
-            message = errCode || "Error! Try again";
-        } 
-      } else {
-        message = err?.response?.data?.message || err.messge;
-      }
-
+      const message = resolveAuthErrorMessage(err);
       toast.error(message);
       setError(message);
     } finally {
