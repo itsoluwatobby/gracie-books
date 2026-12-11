@@ -118,8 +118,6 @@ class BookServices {
       
       const whereQueries: QueryFieldFilterConstraint[] = [];
 
-      if (filters?.status) whereQueries.push(where("status", "==", filters.status));
-
       if (filters?.rating) whereQueries.push(where("rating", ">=", filters.rating));
 
       if (filters?.price) whereQueries.push(where("price", "<=", filters.price));
@@ -153,14 +151,17 @@ class BookServices {
       const books: Book[] = [];
       let lastVisible: DocumentSnapshot | null = null;
       let hasMore = false;
-    
+
+      // status is filtered here instead of via a Firestore where() clause so that
+      // adding it doesn't force a new composite index for every existing filter combo.
       querySnapShot.forEach((doc) => {
-        books.push({ ...doc.data(), id: doc.id } as Book);
+        const book = { ...doc.data(), id: doc.id } as Book;
+        if (!filters?.status || book.status === filters.status) books.push(book);
       });
 
-      if (books.length > 0) {
+      if (querySnapShot.docs.length > 0) {
         lastVisible = querySnapShot.docs[querySnapShot.docs.length - 1];
-        hasMore = books.length === paginate?.pageSize;
+        hasMore = querySnapShot.docs.length === paginate?.pageSize;
       }
 
       return { books, lastVisible, hasMore };

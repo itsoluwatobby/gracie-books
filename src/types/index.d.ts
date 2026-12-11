@@ -9,6 +9,7 @@ type AppConfig = {
     instagram: string,
     facebook: string,
     twitter: string,
+    whatsapp: string,
   };
   address?: string;
   createdAt?: string,
@@ -155,7 +156,52 @@ interface SavedBooks {
 }
 
 type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
-type ModalSelectionsType = 'books' | 'users' | 'orders' | 'overview';
+type ModalSelectionsType = 'books' | 'users' | 'orders' | 'overview' | 'homepage' | 'settings';
+
+type HomepageSectionType = 'hero' | 'categoryCards' | 'bookGrid' | 'newsletter' | 'valueCards' | 'customText';
+
+type HomepageCta = { label: string; link: string };
+
+type HomepageHeroContent = {
+  heading: string;
+  subheading: string;
+  backgroundImage: string;
+  primaryCta: HomepageCta;
+  secondaryCta: HomepageCta;
+};
+
+type HomepageCategoryCard = { icon: string; title: string; description: string; link: string; linkLabel: string };
+type HomepageCategoryCardsContent = { heading: string; cards: HomepageCategoryCard[] };
+
+type HomepageBookGridSource = 'featured' | 'bestsellers' | 'newArrivals';
+type HomepageBookGridContent = { source: HomepageBookGridSource; heading: string; viewAllLink: string; viewAllLabel: string };
+
+type HomepageNewsletterContent = { heading: string; subheading: string };
+
+type HomepageValueCard = { icon: string; title: string; description: string };
+type HomepageValueCardsContent = { heading: string; cards: HomepageValueCard[] };
+
+type HomepageCustomTextContent = { heading: string; body: string };
+
+type HomepageSectionContent =
+  | HomepageHeroContent
+  | HomepageCategoryCardsContent
+  | HomepageBookGridContent
+  | HomepageNewsletterContent
+  | HomepageValueCardsContent
+  | HomepageCustomTextContent;
+
+type HomepageSection = {
+  id: string;
+  type: HomepageSectionType;
+  visible: boolean;
+  content: HomepageSectionContent;
+};
+
+type HomepageConfig = {
+  sections: HomepageSection[];
+  updatedAt: string;
+};
 
 interface UserPreferences {
   favoriteGenres: string[];

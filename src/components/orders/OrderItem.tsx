@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Package, Copy, Check, ExternalLink } from 'lucide-react';
+import { Package, Copy, Check, MessageCircle } from 'lucide-react';
 import { GetStatusIcon } from './StatusIcons';
 import { getStatusColor, getStatusText } from './helpers';
 import { helper } from '../../utils/helper';
-import { INSTAGRAM_DM_URL } from '../../utils/constants';
+import { buildWhatsAppLink } from '../../utils/whatsapp';
+import useAuthContext from '../../context/useAuthContext';
+import toast from 'react-hot-toast';
 
 interface OrderItemProps {
   order: Order;
 }
 
 const OrderItem: React.FC<OrderItemProps> = ({ order }) => {
+  const { app } = useAuthContext();
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState(false);
 
@@ -27,8 +30,9 @@ const OrderItem: React.FC<OrderItemProps> = ({ order }) => {
   };
 
   const handleDMRedirect = () => {
-    navigator.clipboard.writeText(buildOrderMessage());
-    window.open(INSTAGRAM_DM_URL, '_blank');
+    const whatsappLink = buildWhatsAppLink(app.socials?.whatsapp, buildOrderMessage());
+    if (whatsappLink) window.open(whatsappLink, '_blank');
+    else toast.error('No WhatsApp number is configured yet.');
   };
 
   return (
@@ -108,11 +112,11 @@ const OrderItem: React.FC<OrderItemProps> = ({ order }) => {
           {order.status === 'pending' && (
             <button
               onClick={handleDMRedirect}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-pink-600 border border-pink-200 rounded-lg hover:bg-pink-50 transition-colors duration-200"
-              title="Send order via Instagram DM"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-green-600 border border-green-200 rounded-lg hover:bg-green-50 transition-colors duration-200"
+              title="Send order via WhatsApp"
             >
-              <ExternalLink className="h-4 w-4" />
-              Send via DM
+              <MessageCircle className="h-4 w-4" />
+              Send via WhatsApp
             </button>
           )}
         </div>

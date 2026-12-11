@@ -24,6 +24,7 @@ const BooksPage: React.FC = () => {
   
   const { booksData, appState } = useGetBooks(
     {
+      status: "public",
       pagination: { pageSize: 100 },
       // price: priceRange.max,
       // title: searchQuery,

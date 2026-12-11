@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
 import Button from '../ui/Button'
 import { orderService, userService } from '../../services';
 import { LucideBatteryWarning } from 'lucide-react';
@@ -7,6 +8,9 @@ import LoadingContent from '../ui/ContentLoading';
 import { AddOrEditUser } from './AddOrEditUser';
 import { helper } from '../../utils/helper';
 import { OrderStatusEnum } from '../../utils/constants';
+import { LOYALTY_TIERS, getLoyaltyTier, LoyaltyTierKey } from '../../utils/loyalty';
+import { useLoyaltyThresholds } from '../../hooks/useLoyaltyThresholds';
+import LoyaltyThresholdsEditor from './LoyaltyThresholdsEditor';
 
 // type ManageUsersProps = {
 //   users: UserInfo[];
@@ -39,8 +43,28 @@ export default function ManageUsers() {
   const [reload, setReload] = useState<number>(0);
 
   const [showAddUserModal, setShowAddUserModal] = useState<boolean>(false);
-  
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'admin' | 'customer'>('all');
+  const [loyaltyFilter, setLoyaltyFilter] = useState<'all' | LoyaltyTierKey>('all');
+  const [showLoyaltyEditor, setShowLoyaltyEditor] = useState(false);
+
+  const { thresholds, setThresholds } = useLoyaltyThresholds();
+
   const handleReload = () => setReload((prev) => prev += 1);
+
+  const displayedUsers = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return users.filter((user) => {
+      if (roleFilter !== 'all' && (roleFilter === 'admin') !== user.isAdmin) return false;
+      if (loyaltyFilter !== 'all' && getLoyaltyTier(user.totalSpent, thresholds) !== loyaltyFilter) return false;
+      if (!query) return true;
+      return (
+        (user.fullName ?? '').toLowerCase().includes(query) ||
+        user.email.toLowerCase().includes(query)
+      );
+    });
+  }, [users, searchQuery, roleFilter, loyaltyFilter, thresholds]);
   
   const calculateTotalItems = (items: UserHistory[]) => {
     return items.reduce((acc, init) => {
@@ -128,9 +152,54 @@ export default function ManageUsers() {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-xl font-semibold">Manage Users</h2>
-        <Button onClick={() => setShowAddUserModal(true)}>Add New User</Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setShowLoyaltyEditor((prev) => !prev)}>Edit Loyalty Levels</Button>
+          <Button onClick={() => setShowAddUserModal(true)}>Add New User</Button>
+        </div>
       </div>
-      
+
+      {showLoyaltyEditor && (
+        <LoyaltyThresholdsEditor
+          thresholds={thresholds}
+          onSaved={setThresholds}
+          onClose={() => setShowLoyaltyEditor(false)}
+        />
+      )}
+
+      <div className="flex flex-wrap gap-3 mb-4">
+        <div className="relative flex-grow min-w-[200px] max-w-sm">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by name or email..."
+            className="w-full border border-gray-300 rounded-md pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+          />
+        </div>
+
+        <select
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value as 'all' | 'admin' | 'customer')}
+          className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+        >
+          <option value="all">All roles</option>
+          <option value="admin">Admin</option>
+          <option value="customer">Customer</option>
+        </select>
+
+        <select
+          value={loyaltyFilter}
+          onChange={(e) => setLoyaltyFilter(e.target.value as 'all' | LoyaltyTierKey)}
+          className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+        >
+          <option value="all">All loyalty levels</option>
+          {Object.entries(LOYALTY_TIERS).map(([key, tier]) => (
+            <option key={key} value={key}>{tier.label}</option>
+          ))}
+        </select>
+      </div>
+
       <div className="bg-white rounded-lg shadow-md overflow-hidden">
         {
           isLoading ?
@@ -173,13 +242,23 @@ export default function ManageUsers() {
                   <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Total spent
                   </th>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Loyalty
+                  </th>
                   <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {users.map(user => (
+                {!displayedUsers.length && (
+                  <tr>
+                    <td colSpan={9} className="py-10 text-center text-gray-500">
+                      No users match your search/filters
+                    </td>
+                  </tr>
+                )}
+                {displayedUsers.map(user => (
                   <tr key={user.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900">
@@ -211,11 +290,16 @@ export default function ManageUsers() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {helper.formatPrice(user.totalSpent)}
                     </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`px-2 py-1 text-xs rounded-full ${LOYALTY_TIERS[getLoyaltyTier(user.totalSpent, thresholds)].className}`}>
+                        {LOYALTY_TIERS[getLoyaltyTier(user.totalSpent, thresholds)].label}
+                      </span>
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm">
-                      <Button 
-                        variant="ghost" 
+                      <Button
+                        variant="ghost"
                         size="sm"
-                        onClick={() => handleEdit(user)} 
+                        onClick={() => handleEdit(user)}
                       >Edit</Button>
                     </td>
                   </tr>
@@ -246,6 +330,7 @@ export default function ManageUsers() {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {helper.formatPrice(analytics?.totalAmount)}
                   </td>
+                  <td className="px-6 py-4 whitespace-nowrap"></td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm">
                   </td>
                 </tr>

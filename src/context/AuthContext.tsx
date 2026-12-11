@@ -1,5 +1,5 @@
 import React, { createContext, useState, ReactNode, useEffect } from 'react';
-import { userService } from '../services';
+import { userService, appConfigServices } from '../services';
 import { browserAPI } from '../composables/local-storage';
 import { StorageKey } from '../utils/constants';
 // import { useLocation } from 'react-router-dom';
@@ -16,13 +16,31 @@ const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       socials: {
         instagram: import.meta.env.VITE_INSTAGRAM,
         facebook: import.meta.env.VITE_FACEBOOK,
-        twitter: import.meta.env.VITE_TWITTER
+        twitter: import.meta.env.VITE_TWITTER,
+        whatsapp: import.meta.env.VITE_WHATSAPP,
       }
     }
   );
   const [user, setUser] = useState<Partial<UserInfo> | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const remoteConfig = await appConfigServices.getConfig();
+        if (remoteConfig) {
+          setApp(remoteConfig);
+        } else {
+          await appConfigServices.saveConfig(app);
+        }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } catch (err: any) {
+        console.log(`Error::500 - Message: ${err.message}`);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (user) {

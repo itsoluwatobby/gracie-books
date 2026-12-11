@@ -1,6 +1,4 @@
 
-export const INSTAGRAM_DM_URL = 'https://ig.me/m/wandyte_book_sale';
-
 export const CURRENCY = {
   "NAIRA": "₦",
 } as const;
@@ -10,6 +8,8 @@ export const ModalSelections = {
   users: 'users',
   orders: 'orders',
   overview: 'overview',
+  homepage: 'homepage',
+  settings: 'settings',
 } as const;
 
 export const UserRole = {
@@ -28,6 +28,7 @@ export const StorageModels = {
   books: "books",
   carts: "carts",
   orders: "orders",
+  siteConfig: "siteConfig",
 } as const;
 
 export const OrderStatusEnum: Record<OrderStatus, OrderStatus> = {

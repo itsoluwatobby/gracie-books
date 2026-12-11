@@ -10,7 +10,7 @@ const GenrePage: React.FC = () => {
   const location = useLocation();
   const [genre, setGenre] = useState<string | null>(null);
   const { booksData, appState } = useGetBooks(
-    { pagination: { pageSize: 50 }, genre: genre },
+    { status: "public", pagination: { pageSize: 50 }, genre: genre },
   )
 
   useEffect(() => {

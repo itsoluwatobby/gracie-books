@@ -9,12 +9,13 @@ import useAuthContext from '../context/useAuthContext';
 import useCartContext from '../context/useCartContext';
 import { nanoid } from 'nanoid';
 import { orderService } from '../services/order.service';
-import { CURRENCY, INSTAGRAM_DM_URL } from '../utils/constants';
+import { CURRENCY } from '../utils/constants';
 import { helper } from '../utils/helper';
+import { buildWhatsAppLink } from '../utils/whatsapp';
 import toast from 'react-hot-toast';
 
 const CheckoutPage: React.FC = () => {
-  const { user } = useAuthContext();
+  const { user, app } = useAuthContext();
   const { items, totalPrice, clearCart } = useCartContext();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
@@ -85,17 +86,20 @@ const CheckoutPage: React.FC = () => {
         },
       };
 
-      // Clear cart and redirect to Instagram DM
+      // Clear cart and redirect to WhatsApp Business DM
       await orderService.addOrder(newOrder, user.id!);
 
       const bookList = items.map(item => `• ${item.book.title} x${item.quantity} — ${helper.formatPrice(item.book.price * item.quantity)}`).join('\n');
       const orderMessage = `Hi! I just placed an order 🛍️\n\nOrder ID: ${newOrder.id}\n\nItems:\n${bookList}\n\nTotal: ${helper.formatPrice(helper.roundPrice(totalPrice))}\n\nShipping to: ${formData.fullName}, ${formData.address}, ${formData.city}, ${formData.state}, ${formData.country}\nPhone: ${formData.phoneNumber}`;
 
-      await navigator.clipboard.writeText(orderMessage);
-      toast.success('Order message copied! Paste it in the DM.', { duration: 5000 });
-
       clearCart();
-      window.open(INSTAGRAM_DM_URL, '_blank');
+      const whatsappLink = buildWhatsAppLink(app.socials?.whatsapp, orderMessage);
+      if (whatsappLink) {
+        toast.success('Order placed! Redirecting you to WhatsApp...', { duration: 5000 });
+        window.open(whatsappLink, '_blank');
+      } else {
+        toast.error('Order placed, but no WhatsApp number is configured yet.', { duration: 5000 });
+      }
       navigate('/orders');
     } catch (error) {
       console.error('Checkout error:', error);

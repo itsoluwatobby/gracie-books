@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
-import { Package, CheckCircle, ArrowLeft, MapPin, Copy, Check, ExternalLink } from 'lucide-react';
+import { Package, CheckCircle, ArrowLeft, MapPin, Copy, Check, MessageCircle } from 'lucide-react';
 import Layout from '../components/layout/Layout';
 import { MetaTags } from '../components/layout/OGgraph';
 import Button from '../components/ui/Button';
@@ -9,8 +9,9 @@ import { GetStatusIcon } from '../components/orders/StatusIcons';
 import { getStatusColor, getStatusText, getTrackingSteps } from '../components/order/helper';
 import { orderService } from '../services/order.service';
 import { helper } from '../utils/helper';
-import { INSTAGRAM_DM_URL } from '../utils/constants';
+import { buildWhatsAppLink } from '../utils/whatsapp';
 import LoadingContent from '../components/ui/ContentLoading';
+import toast from 'react-hot-toast';
 
 
 const OrderDetailPage: React.FC = () => {
@@ -35,8 +36,9 @@ const OrderDetailPage: React.FC = () => {
   };
 
   const handleDMRedirect = () => {
-    navigator.clipboard.writeText(buildOrderMessage());
-    window.open(INSTAGRAM_DM_URL, '_blank');
+    const whatsappLink = buildWhatsAppLink(app.socials?.whatsapp, buildOrderMessage());
+    if (whatsappLink) window.open(whatsappLink, '_blank');
+    else toast.error('No WhatsApp number is configured yet.');
   };
 
   useEffect(() => {
@@ -271,10 +273,10 @@ const OrderDetailPage: React.FC = () => {
                   
                   <button
                     onClick={handleDMRedirect}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-pink-600 border border-pink-200 rounded-lg hover:bg-pink-50 transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-green-600 border border-green-200 rounded-lg hover:bg-green-50 transition-colors"
                   >
-                    <ExternalLink className="h-4 w-4" />
-                    Send Order via Instagram DM
+                    <MessageCircle className="h-4 w-4" />
+                    Send Order via WhatsApp
                   </button>
                 </>
                 )  : null

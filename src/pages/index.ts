@@ -8,6 +8,7 @@ import OrdersPage from './OrdersPage';
 import OrderDetailPage from './OrderDetailPage';
 import SearchPage from './SearchPage';
 import AdminDashboardPage from './AdminDashboardPage';
+import HomepagePreviewPage from './HomepagePreviewPage';
 import PageNotFound from './PageNotFound';
 import NewReleases from './NewReleases';
 import GenrePage from './GenrePage';
@@ -22,6 +23,7 @@ import ComingSoonPage from './ComingSoonPages';
 
 export {
   AdminDashboardPage,
+  HomepagePreviewPage,
   BookDetailPage,
   BooksPage,
   CartPage,

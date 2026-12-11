@@ -13,7 +13,7 @@ export default function StockPiled(
     books, setActiveSection,
   }: StockPiledProps
 ) {
-  const lowStockBooks = books.filter(book => book.stockQuantity < 5).slice(0, 5);
+  const lowStockBooks = books.filter(book => book.stockQuantity < 2).slice(0, 5);
 
   return (
     <Card className="p-6">

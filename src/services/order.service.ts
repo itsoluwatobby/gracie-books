@@ -8,6 +8,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from "firebase/firestore";
 import { userService } from "./user.service";
 import { StorageModels } from "../utils/constants";
@@ -78,6 +79,20 @@ class OrdersService {
       orders.push({ ...doc.data(), id: doc.id } as Order);
     });
     return orders;
+  };
+
+  public async clearAllOrders() {
+    const querySnapShot = await getDocs(this.ordersRef);
+    const docs = querySnapShot.docs;
+    const chunkSize = 450;
+
+    for (let i = 0; i < docs.length; i += chunkSize) {
+      const batch = writeBatch(ApplicationDB);
+      docs.slice(i, i + chunkSize).forEach((docSnap) => batch.delete(docSnap.ref));
+      await batch.commit();
+    }
+
+    return docs.length;
   };
 }
 export const orderService = new OrdersService();

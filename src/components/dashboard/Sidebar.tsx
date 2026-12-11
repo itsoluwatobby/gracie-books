@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, LucideIcon, ShoppingBag, Users, BarChart3 } from "lucide-react";
+import { BookOpen, LucideIcon, ShoppingBag, Users, BarChart3, Home, Settings } from "lucide-react";
 
 type SidebarProps = {
   isOpen: boolean;
@@ -19,6 +19,8 @@ export default function Sidebar(
     { name: 'orders', Icon: ShoppingBag, label: 'Orders' },
     { name: 'books', Icon: BookOpen, label: 'Books' },
     { name: 'users', Icon: Users, label: 'Users' },
+    { name: 'homepage', Icon: Home, label: 'Homepage' },
+    { name: 'settings', Icon: Settings, label: 'Settings' },
   ];
 
   return (

@@ -7,6 +7,8 @@ import { ModalSelections, OrderStatusEnum } from '../utils/constants';
 import { helper } from '../utils/helper';
 import {
   AddorEdit,
+  AppSettings,
+  HomepageEditor,
   ManageBooks,
   ManageOrders,
   ManageUsers,
@@ -114,10 +116,11 @@ const AdminDashboardPage: React.FC = () => {
       </>
     ),
     orders: (
-      <ManageOrders 
+      <ManageOrders
         orders={orders}
         setSelectedOrder={setSelectedOrder}
         formatCurrency={helper.formatPrice}
+        setReload={setReload}
       />
     ),
     books: (
@@ -130,7 +133,9 @@ const AdminDashboardPage: React.FC = () => {
         setBooks={setBooks}
       />
     ),
-    users: <ManageUsers />
+    users: <ManageUsers />,
+    homepage: <HomepageEditor />,
+    settings: <AppSettings />,
   }
 
   return (

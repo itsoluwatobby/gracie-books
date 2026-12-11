@@ -10,7 +10,7 @@ const NewReleasesPage: React.FC = () => {
   const { books } = useBooksContext() as BookContextType;
 
   const { booksData: recommendations, appState: recommendationsAppState } = useGetBooks(
-      { pagination: { pageSize: 5, orderByField: "title", orderDirection: "asc" } })
+      { status: "public", pagination: { pageSize: 5, orderByField: "title", orderDirection: "asc" } })
 
   // Get books from the last 3 months
   const threeMonthsAgo = new Date();

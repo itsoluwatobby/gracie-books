@@ -7,9 +7,13 @@ import ManageOrders from './ManageOrders';
 import AddorEdit from './add-or-edit/AddorEdit';
 import OrderDetails from './OrderDetails';
 import Sidebar from './Sidebar';
+import HomepageEditor from './homepage/HomepageEditor';
+import AppSettings from './AppSettings';
 
 export {
   AddorEdit,
+  AppSettings,
+  HomepageEditor,
   ManageBooks,
   ManageOrders,
   ManageUsers,

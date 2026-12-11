@@ -4,6 +4,7 @@ import { CartProvider } from './context/CartContext';
 import { HelmetProvider } from 'react-helmet-async';
 import {
   AdminDashboardPage,
+  HomepagePreviewPage,
   BookDetailPage,
   BooksPage,
   CheckoutPage,
@@ -58,6 +59,7 @@ function App() {
                     
                     <Route path="/" element={<RoutePrivilege />}>
                       <Route path={PageRoutes.dashboard} element={<AdminDashboardPage />} />
+                      <Route path={PageRoutes.homepagePreview} element={<HomepagePreviewPage />} />
                     </Route>
                   
                   </Route>

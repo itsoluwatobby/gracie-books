@@ -7,6 +7,7 @@ export const PageRoutes = {
   books: '/books',
   cart: '/cart',
   dashboard: '/dashboard',
+  homepagePreview: '/dashboard/homepage-preview',
   genres: '/genres',
   checkout: '/checkout',
   orders: '/orders',
