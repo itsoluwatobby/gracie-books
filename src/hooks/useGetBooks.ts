@@ -24,7 +24,7 @@ export const useGetBooks = (filter: FilterQueries<DocumentSnapshot>) => {
       try {
         setAppState((prev) => ({ ...prev, isLoading: true }));
 
-        const orderByField = filter?.title ? "title" : filter?.price ? "price" : 'createdAt'
+        const orderByField = pagination?.orderByField ?? (filter?.title ? "title" : filter?.price ? "price" : 'createdAt')
         const inventory = await bookServices.getBooksByQuery(
           {
             status: filter?.status,

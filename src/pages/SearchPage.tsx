@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { Search as SearchIcon } from 'lucide-react';
 import Layout from '../components/layout/Layout';
@@ -13,19 +13,48 @@ const SearchPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const query = searchParams.get('q') || '';
 
+  // Firestore's keyword-array query only matches a whole precomputed phrase
+  // case-sensitively, which makes it unusable for free-text search — so we
+  // fetch the public catalog and filter client-side instead (same approach
+  // as BooksPage), matching title/author/description/genre case-insensitively.
   const { booksData, appState } = useGetBooks(
     {
       status: "public",
-      pagination: { pageSize: 50 },
-      title: query,
-      // author: query,
+      pagination: { pageSize: 100 },
     },
   );
 
-  const allGenres = bookServices.getAllGenres(booksData.books);
-  
+  const displayedBooks = useMemo(() => {
+    const books = booksData.books ?? [];
+    const normalizedQuery = query.trim().toLowerCase();
+    if (!normalizedQuery) return books;
+
+    return books.filter((book) =>
+      book.title.toLowerCase().includes(normalizedQuery) ||
+      book.authors.some((author) => author.toLowerCase().includes(normalizedQuery)) ||
+      book.description.toLowerCase().includes(normalizedQuery) ||
+      book.genre.some((genre) => genre.toLowerCase().includes(normalizedQuery))
+    );
+  }, [booksData.books, query]);
+
+  const { booksData: recommendedData, appState: recommendedAppState } = useGetBooks(
+    {
+      status: "public",
+      // Fetch generously — status is filtered client-side, so a small raw page
+      // size can come back under-filled if private books cluster in that page.
+      pagination: { pageSize: 30, orderByField: "title", orderDirection: "asc" },
+    },
+  );
+
+  const recommendedBooks = useMemo(() => {
+    const shownIds = new Set(displayedBooks.map((book) => book.id));
+    return (recommendedData.books ?? []).filter((book) => !shownIds.has(book.id)).slice(0, 8);
+  }, [recommendedData.books, displayedBooks]);
+
+  const allGenres = bookServices.getAllGenres(displayedBooks);
+
   // Get count of books in each genre from search results
-  const genreCounts = booksData.books?.reduce((counts: Record<string, number>, book) => {
+  const genreCounts = displayedBooks.reduce((counts: Record<string, number>, book) => {
     book.genre.forEach(genre => {
       counts[genre] = (counts[genre] || 0) + 1;
     });
@@ -75,7 +104,7 @@ const SearchPage: React.FC = () => {
             {appState?.isLoading ? (
               "Searching..."
             ) : (
-              `Found ${booksData.books?.length} result${booksData.books?.length !== 1 ? 's' : ''} for "${query}"`
+              `Found ${displayedBooks.length} result${displayedBooks.length !== 1 ? 's' : ''} for "${query}"`
             )}
           </p>
         </div>
@@ -110,12 +139,21 @@ const SearchPage: React.FC = () => {
             {appState?.isLoading ? (
               <BookCardLoading />
             ) : (
-              <BookGrid 
-                books={booksData.books}
+              <BookGrid
+                books={displayedBooks}
                 emptyMessage={`No books found matching "${query}". Try a different search term.`}
               />
             )}
           </div>
+        </div>
+
+        <div className="mt-12">
+          <h2 className="text-xl font-bold text-blue-900 mb-6">Recommended Books</h2>
+          {recommendedAppState?.isLoading ? (
+            <BookCardLoading />
+          ) : (
+            <BookGrid books={recommendedBooks} />
+          )}
         </div>
       </div>
     </Layout>
