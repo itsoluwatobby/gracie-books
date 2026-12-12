@@ -22,7 +22,7 @@ const LoginPage: React.FC = () => {
   
   // Get redirect path from URL params or default to homepage
   const searchParams = new URLSearchParams(location.search);
-  const redirectTo = searchParams.get('redirect') || location?.state?.from || '/';
+  const redirectTo = searchParams.get('redirect') || location?.state?.from;
 
   const handleSubmit = async (signInMethod: SignInMethodTypes) => {
     setError('');
@@ -43,7 +43,7 @@ const LoginPage: React.FC = () => {
       const user = await userService.addUser(res);
       setUser(user);
       setIsAuthenticated(true);
-      navigate(`/${redirectTo}`);
+      navigate(`/${redirectTo ?? ''}`);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       const errCode = err.message;
