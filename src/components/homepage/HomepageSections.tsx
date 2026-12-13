@@ -24,8 +24,11 @@ const HomepageSections: React.FC<HomepageSectionsProps> = ({ variant = 'live' })
       pagination: { pageSize },
     });
 
+  // orderByField must match the "rating" range filter — Firestore rejects a query
+  // that filters with an inequality on one field but orders by another. Sorting by
+  // rating descending also fits "bestsellers" better than the previous createdAt order.
   const { booksData: bestsellers, appState: bestSellerAppState } = useGetBooks(
-    { status: "public", pagination: { pageSize }, rating: 3 })
+    { status: "public", pagination: { pageSize, orderByField: "rating", orderDirection: "desc" }, rating: 3 })
 
   const { booksData: featuredBooks, appState: featuredBooksAppState } = useGetBooks(
     {

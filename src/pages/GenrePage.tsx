@@ -9,9 +9,15 @@ import { MetaTags } from '../components/layout/OGgraph';
 const GenrePage: React.FC = () => {
   const location = useLocation();
   const [genre, setGenre] = useState<string | null>(null);
+  // Fetched without a genre where() clause (and filtered client-side below) so this
+  // doesn't need a Firestore composite index — same approach as BooksPage/SearchPage.
   const { booksData, appState } = useGetBooks(
-    { status: "public", pagination: { pageSize: 50 }, genre: genre },
+    { status: "public", pagination: { pageSize: 100 } },
   )
+
+  const genreBooks = genre && genre !== 'undefined'
+    ? booksData.books?.filter((book) => book.genre?.includes(genre))
+    : booksData.books;
 
   useEffect(() => {
     if (location.search) {
@@ -35,8 +41,8 @@ const GenrePage: React.FC = () => {
         {
           appState?.isLoading 
             ? <BookCardLoading itemCount={8} />  
-            : <BookGrid 
-                books={booksData.books}
+            : <BookGrid
+                books={genreBooks}
                 emptyMessage={genre ? `No books found in the ${genre} genre.` : 'No genre provided'}
               />
         }
