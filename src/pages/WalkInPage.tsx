@@ -1,7 +1,7 @@
-import { Suspense, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Canvas } from '@react-three/fiber';
-import { ArrowLeft, BookOpen, LoaderIcon, X, Star, ShoppingCart } from 'lucide-react';
+import { ArrowLeft, BookOpen, Compass, LoaderIcon, X, Star, ShoppingCart } from 'lucide-react';
 import { MetaTags } from '../components/layout/OGgraph';
 import useAuthContext from '../context/useAuthContext';
 import useBooksContext from '../context/useBooksContext';
@@ -11,6 +11,12 @@ import { helper } from '../utils/helper';
 import { PageRoutes } from '../utils/pageRoutes';
 import BookstoreScene, { EYE_HEIGHT, START_Z } from '../components/walkin/BookstoreScene';
 import SceneErrorBoundary from '../components/walkin/SceneErrorBoundary';
+
+// iOS 13+ Safari gates DeviceOrientationEvent behind an explicit permission
+// prompt tied to a user gesture — it's simply not on the base type definitions.
+type DeviceOrientationEventWithPermission = typeof DeviceOrientationEvent & {
+  requestPermission?: () => Promise<'granted' | 'denied'>;
+};
 
 // A dedicated, full-viewport route rather than a homepage embed: the heavy
 // three.js/R3F payload is lazy-loaded (see the dynamic import in App.tsx) and
@@ -22,7 +28,24 @@ export default function WalkInPage() {
   const { addToCart } = useCartContext();
   const progressBarRef = useRef<HTMLDivElement>(null);
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
+  const [needsTiltPermission, setNeedsTiltPermission] = useState(false);
   const genres = bookServices.getAllGenres(books);
+
+  useEffect(() => {
+    const DOE = DeviceOrientationEvent as DeviceOrientationEventWithPermission;
+    if (typeof DOE.requestPermission === 'function') setNeedsTiltPermission(true);
+  }, []);
+
+  const handleEnableTilt = async () => {
+    try {
+      const DOE = DeviceOrientationEvent as DeviceOrientationEventWithPermission;
+      const result = await DOE.requestPermission?.();
+      if (result === 'granted') setNeedsTiltPermission(false);
+    } catch {
+      // Denied or unsupported — tilt look-around just won't activate, the
+      // scripted walkthrough still works fine without it.
+    }
+  };
 
   return (
     <div className="fixed inset-0 bg-[#e7ecf5] overflow-hidden">
@@ -39,12 +62,22 @@ export default function WalkInPage() {
         >
           <ArrowLeft size={16} /> Back
         </Link>
-        <Link
-          to={PageRoutes.books}
-          className="pointer-events-auto inline-flex items-center gap-1.5 bg-blue-700 text-white font-medium px-4 py-2 rounded-full shadow-md hover:bg-blue-800 transition-colors"
-        >
-          <BookOpen size={16} /> Browse All Books
-        </Link>
+        <div className="flex items-center gap-2">
+          {needsTiltPermission && (
+            <button
+              onClick={handleEnableTilt}
+              className="pointer-events-auto inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm text-blue-900 font-medium px-4 py-2 rounded-full shadow-md hover:bg-white transition-colors"
+            >
+              <Compass size={16} /> Enable Tilt to Look Around
+            </button>
+          )}
+          <Link
+            to={PageRoutes.books}
+            className="pointer-events-auto inline-flex items-center gap-1.5 bg-blue-700 text-white font-medium px-4 py-2 rounded-full shadow-md hover:bg-blue-800 transition-colors"
+          >
+            <BookOpen size={16} /> Browse All Books
+          </Link>
+        </div>
       </div>
 
       {/* Scroll progress indicator, mutated directly by CameraRig every frame (no React re-renders) */}

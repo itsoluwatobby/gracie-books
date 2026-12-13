@@ -65,13 +65,16 @@ export default function StoreEnvironment({ startZ, endZ, storeName, lightZs }: S
         {storeName}
       </Text>
       <Text
-        position={[0, 2.55, startZ - 6]}
+        position={[0, 2.5, startZ - 6]}
         fontSize={0.12}
         color="#6b7280"
         anchorX="center"
         anchorY="middle"
+        maxWidth={4.5}
+        textAlign="center"
+        lineHeight={1.4}
       >
-        Scroll to walk through the store
+        Scroll to walk through the store — move your mouse (or tilt your phone) to look around
       </Text>
     </group>
   );

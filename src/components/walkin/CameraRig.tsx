@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useScroll } from '@react-three/drei';
 import * as THREE from 'three';
@@ -16,13 +16,32 @@ type CameraRigProps = {
   progressBarRef?: React.RefObject<HTMLDivElement>;
 };
 
+// How far you can look away from the scripted forward direction — generous
+// enough to actually read a shelf you're passing, not so much that you can
+// turn around and see the "wrong" side of the set.
+const MAX_YAW = THREE.MathUtils.degToRad(55);
+const MAX_PITCH = THREE.MathUtils.degToRad(18);
+
+// Reused across frames instead of allocated fresh each time — this runs every
+// frame, and per-frame allocations are exactly the kind of thing that causes
+// GC pauses/jank in a render loop.
+const lookDirection = new THREE.Vector3();
+const lookEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+const finalLookAt = new THREE.Vector3();
+
 // Drives the camera along a smooth spline through the store, keyed to scroll
-// progress (0 -> 1). No manual controls needed — this is the whole "guided
-// walkthrough" instead of free first-person movement.
+// progress (0 -> 1) — the "guided" part, no manual movement. Layered on top:
+// a look-around offset from mouse position (desktop) or device tilt (mobile),
+// so you can glance sideways at a shelf without derailing the walk itself.
 export default function CameraRig({ waypoints, progressBarRef }: CameraRigProps) {
   const scroll = useScroll();
   const { camera } = useThree();
   const lookAtTarget = useRef(new THREE.Vector3(...waypoints[0].lookAt));
+
+  const targetYaw = useRef(0);
+  const targetPitch = useRef(0);
+  const yawOffset = useRef(0);
+  const pitchOffset = useRef(0);
 
   const positionCurve = useMemo(
     () => new THREE.CatmullRomCurve3(waypoints.map((w) => new THREE.Vector3(...w.position)), false, 'catmullrom', 0.25),
@@ -32,6 +51,33 @@ export default function CameraRig({ waypoints, progressBarRef }: CameraRigProps)
     () => new THREE.CatmullRomCurve3(waypoints.map((w) => new THREE.Vector3(...w.lookAt)), false, 'catmullrom', 0.25),
     [waypoints],
   );
+
+  useEffect(() => {
+    // Desktop: look follows the cursor's position relative to the window center —
+    // no click-and-drag needed, and since it's a passive mousemove (not a drag
+    // gesture), it can never conflict with wheel-scrolling the walkthrough.
+    const handleMouseMove = (e: MouseEvent) => {
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = (e.clientY / window.innerHeight) * 2 - 1;
+      targetYaw.current = -nx * MAX_YAW;
+      targetPitch.current = -ny * MAX_PITCH;
+    };
+
+    // Mobile: tilt the device left/right to look around — a separate input
+    // channel from touch-scrolling, so it doesn't fight the swipe-to-walk gesture.
+    const handleOrientation = (e: DeviceOrientationEvent) => {
+      if (e.gamma == null || e.beta == null) return;
+      targetYaw.current = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(e.gamma) * 1.4, -MAX_YAW, MAX_YAW);
+      targetPitch.current = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(e.beta - 60) * 0.5, -MAX_PITCH, MAX_PITCH);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('deviceorientation', handleOrientation);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('deviceorientation', handleOrientation);
+    };
+  }, []);
 
   useFrame((_, delta) => {
     const t = THREE.MathUtils.clamp(scroll.offset, 0, 1);
@@ -48,7 +94,20 @@ export default function CameraRig({ waypoints, progressBarRef }: CameraRigProps)
     lookAtTarget.current.x = THREE.MathUtils.damp(lookAtTarget.current.x, targetLookAt.x, smoothing, delta);
     lookAtTarget.current.y = THREE.MathUtils.damp(lookAtTarget.current.y, targetLookAt.y, smoothing, delta);
     lookAtTarget.current.z = THREE.MathUtils.damp(lookAtTarget.current.z, targetLookAt.z, smoothing, delta);
-    camera.lookAt(lookAtTarget.current);
+
+    // Ease the look-around offset toward whatever the mouse/tilt currently wants.
+    yawOffset.current = THREE.MathUtils.damp(yawOffset.current, targetYaw.current, 4, delta);
+    pitchOffset.current = THREE.MathUtils.damp(pitchOffset.current, targetPitch.current, 4, delta);
+
+    // Rotate the scripted look direction by the offset, rather than overriding
+    // it outright — the walkthrough's intended view is still the baseline, the
+    // sideways glance is layered on top of it.
+    lookDirection.subVectors(lookAtTarget.current, camera.position).normalize();
+    lookEuler.set(pitchOffset.current, yawOffset.current, 0);
+    lookDirection.applyEuler(lookEuler);
+    finalLookAt.copy(camera.position).add(lookDirection);
+    camera.lookAt(finalLookAt);
+
     // Other components (notably drei's <Html>) run their own useFrame to project
     // 3D positions to screen space using the camera's matrix — without forcing
     // this update now, they can read last frame's stale matrix since useFrame
