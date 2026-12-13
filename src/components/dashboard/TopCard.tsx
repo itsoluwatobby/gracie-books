@@ -17,7 +17,7 @@ export default function TopCard(
   }: TopCardProps) {
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-6">
       <Card className="p-6 border-t-4 border-t-blue-500">
         <div className="flex items-center">
           <div className="bg-blue-100 p-3 rounded-lg mr-4 flex-shrink-0">

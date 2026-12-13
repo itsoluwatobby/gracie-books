@@ -5,6 +5,8 @@ import { orderService } from './order.service';
 import { homepageServices } from './homepage.service';
 import { loyaltyServices } from './loyalty.service';
 import { appConfigServices } from './appConfig.service';
+import { stockpileServices } from './stockpile.service';
+import { mailService } from './mail.service';
 
 export {
   bookServices,
@@ -14,4 +16,6 @@ export {
   homepageServices,
   loyaltyServices,
   appConfigServices,
+  stockpileServices,
+  mailService,
 };

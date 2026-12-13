@@ -4,6 +4,7 @@ import StockPiled from './StockPiled';
 import ManageBooks from './ManageBooks';
 import ManageUsers from './ManageUsers';
 import ManageOrders from './ManageOrders';
+import ManageStockpiles from './ManageStockpiles';
 import AddorEdit from './add-or-edit/AddorEdit';
 import OrderDetails from './OrderDetails';
 import Sidebar from './Sidebar';
@@ -16,6 +17,7 @@ export {
   HomepageEditor,
   ManageBooks,
   ManageOrders,
+  ManageStockpiles,
   ManageUsers,
   OrderDetails,
   RecentOrders,

@@ -120,6 +120,8 @@ type CartItem = {
 
 type Currency = "₦"
 
+type FulfillmentMethod = 'ship' | 'stockpile';
+
 interface Order {
   id: string;
   userId: string;
@@ -130,6 +132,7 @@ interface Order {
   createdAt: string;
   updatedAt: string;
   shippingAddress: ShippingAddress;
+  fulfillmentMethod?: FulfillmentMethod;
 }
 
 // interface OrderItem {
@@ -156,7 +159,34 @@ interface SavedBooks {
 }
 
 type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
-type ModalSelectionsType = 'books' | 'users' | 'orders' | 'overview' | 'homepage' | 'settings';
+type ModalSelectionsType = 'books' | 'users' | 'orders' | 'overview' | 'homepage' | 'settings' | 'stockpiles';
+
+type StockPileStatus = 'active' | 'fulfilled' | 'cancelled';
+
+type StockPileItem = {
+  id: string;
+  book: Book;
+  quantity: number;
+  price: number;
+  orderId: string;
+  addedAt: string;
+}
+
+interface StockPile {
+  id: string;
+  userId: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  items: StockPileItem[];
+  status: StockPileStatus;
+  createdAt: string;
+  expiresAt: string;
+  updatedAt: string;
+  lastReminderSentAt?: string;
+  remindersSentDays?: number[];
+  closedAt?: string;
+}
 
 type HomepageSectionType = 'hero' | 'categoryCards' | 'bookGrid' | 'newsletter' | 'valueCards' | 'customText';
 

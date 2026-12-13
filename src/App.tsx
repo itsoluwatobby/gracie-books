@@ -14,6 +14,7 @@ import {
   HomePage,
   LoginPage,
   OrdersPage,
+  StockpilePage,
   NewReleases,
   PageNotFound,
   Unauthorised,
@@ -56,6 +57,7 @@ function App() {
                     <Route path={`${PageRoutes.profile}/:userId`} element={<ProfilePage />} />
                     <Route path={PageRoutes.orders} element={<OrdersPage />} />
                     <Route path={`${PageRoutes.orders}/:id`} element={<OrderDetailPage />} />
+                    <Route path={PageRoutes.stockpile} element={<StockpilePage />} />
                     
                     <Route path="/" element={<RoutePrivilege />}>
                       <Route path={PageRoutes.dashboard} element={<AdminDashboardPage />} />

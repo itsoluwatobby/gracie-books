@@ -11,6 +11,7 @@ export const PageRoutes = {
   genres: '/genres',
   checkout: '/checkout',
   orders: '/orders',
+  stockpile: '/stockpile',
   search: '/search',
   profile: '/profile',
   newRelease: '/new-releases',

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Search, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { OrderStatusEnum } from '../../utils/constants';
-import { orderService } from '../../services';
+import { bookServices, orderService } from '../../services';
 import Button from '../ui/Button'
 import ConfirmModal from '../ui/ConfirmModal';
 
@@ -28,12 +28,36 @@ export default function ManageOrders(
   const [statusFilter, setStatusFilter] = useState<'all' | OrderStatus>('all');
   const [showResetModal, setShowResetModal] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Order | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteOrder = async () => {
+    if (!deleteTarget) return;
+    try {
+      setIsDeleting(true);
+      if ([processing, shipped, delivered].includes(deleteTarget.status)) {
+        await bookServices.mutateBookStockQuantity(deleteTarget.items, "revert");
+      }
+      await orderService.deleteOrder(deleteTarget.id);
+      setReload((prev) => ({ ...prev, platform_reload: prev.platform_reload + 1, bookUpdate_reload: prev.bookUpdate_reload + 1 }));
+      toast.success('Order deleted');
+      setDeleteTarget(null);
+    } catch {
+      toast.error('Failed to delete order');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const handleResetOrders = async () => {
     try {
       setIsResetting(true);
+      const ordersWithDeductedStock = orders.filter((order) => [processing, shipped, delivered].includes(order.status));
+      await Promise.all(
+        ordersWithDeductedStock.map((order) => bookServices.mutateBookStockQuantity(order.items, "revert")),
+      );
       const count = await orderService.clearAllOrders();
-      setReload((prev) => ({ ...prev, platform_reload: prev.platform_reload + 1 }));
+      setReload((prev) => ({ ...prev, platform_reload: prev.platform_reload + 1, bookUpdate_reload: prev.bookUpdate_reload + 1 }));
       toast.success(`Cleared ${count} order${count === 1 ? '' : 's'}`);
       setShowResetModal(false);
     } catch {
@@ -164,13 +188,20 @@ export default function ManageOrders(
                     {formatCurrency(order.totalAmount)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm">
-                    <Button 
+                    <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => setSelectedOrder(order)}
                     >
                       View
                     </Button>
+                    <button
+                      onClick={() => setDeleteTarget(order)}
+                      className="p-2 text-gray-400 hover:text-red-600"
+                      title="Delete order"
+                    >
+                      <Trash2 size={16} />
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -192,6 +223,17 @@ export default function ManageOrders(
           isLoading={isResetting}
           onConfirm={handleResetOrders}
           onCancel={() => setShowResetModal(false)}
+        />
+      )}
+
+      {deleteTarget && (
+        <ConfirmModal
+          title="Delete this order?"
+          message={`This permanently deletes order #${deleteTarget.id}. This cannot be undone.`}
+          confirmLabel="Yes, delete it"
+          isLoading={isDeleting}
+          onConfirm={handleDeleteOrder}
+          onCancel={() => setDeleteTarget(null)}
         />
       )}
     </div>

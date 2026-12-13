@@ -146,12 +146,20 @@ const Header: React.FC = () => {
                     </Link>
                     {
                       !user?.isAdmin ? (
-                        <Link
-                          to={PageRoutes.orders}
-                          className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                        >
-                          My Orders
-                        </Link>
+                        <>
+                          <Link
+                            to={PageRoutes.orders}
+                            className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                          >
+                            My Orders
+                          </Link>
+                          <Link
+                            to={PageRoutes.stockpile}
+                            className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                          >
+                            My Stockpile
+                          </Link>
+                        </>
                       ):(
                       <Link
                         to={PageRoutes.dashboard}
@@ -275,13 +283,22 @@ const Header: React.FC = () => {
                   </Link>
                   {
                     !user?.isAdmin ?
-                      <Link
-                        to={PageRoutes.orders}
-                        className="px-2 py-1 hover:bg-blue-800 rounded transition-colors"
-                        onClick={() => setIsMenuOpen(false)}
-                      >
-                        My Orders
-                      </Link>
+                      <>
+                        <Link
+                          to={PageRoutes.orders}
+                          className="px-2 py-1 hover:bg-blue-800 rounded transition-colors"
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          My Orders
+                        </Link>
+                        <Link
+                          to={PageRoutes.stockpile}
+                          className="px-2 py-1 hover:bg-blue-800 rounded transition-colors"
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          My Stockpile
+                        </Link>
+                      </>
                     : null
                   }
                   {user?.isAdmin ? (

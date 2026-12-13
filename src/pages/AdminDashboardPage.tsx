@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Menu } from 'lucide-react';
 import Layout from '../components/layout/Layout';
 import { MetaTags } from '../components/layout/OGgraph';
@@ -11,6 +12,7 @@ import {
   HomepageEditor,
   ManageBooks,
   ManageOrders,
+  ManageStockpiles,
   ManageUsers,
   OrderDetails,
   RecentOrders,
@@ -23,8 +25,26 @@ import { bookServices } from '../services';
 import { initAppState, InitReloads } from '../utils/initVariables';
 
 
+const VALID_SECTIONS = Object.values(ModalSelections) as ModalSelectionsType[];
+
 const AdminDashboardPage: React.FC = () => {
-  const [activeSection, setActiveSection] = useState<ModalSelectionsType>(ModalSelections.overview);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sectionParam = searchParams.get('section') as ModalSelectionsType | null;
+  const activeSection: ModalSelectionsType = sectionParam && VALID_SECTIONS.includes(sectionParam)
+    ? sectionParam
+    : ModalSelections.overview;
+
+  const setActiveSection: React.Dispatch<React.SetStateAction<ModalSelectionsType>> = (value) => {
+    const next = typeof value === 'function'
+      ? (value as (prev: ModalSelectionsType) => ModalSelectionsType)(activeSection)
+      : value;
+    setSearchParams((prev) => {
+      const params = new URLSearchParams(prev);
+      params.set('section', next);
+      return params;
+    });
+  };
+
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [showBookModal, setShowBookModal] = useState(false);
@@ -83,7 +103,10 @@ const AdminDashboardPage: React.FC = () => {
 
   // Calculate summary metrics
   const totalOrders = orders.length;
-  const totalRevenue = orders.reduce((sum, order) => sum + order.totalAmount, 0);
+  const { processing, shipped, delivered } = OrderStatusEnum;
+  const totalRevenue = orders
+    .filter((order) => [processing, shipped, delivered].includes(order.status))
+    .reduce((sum, order) => sum + order.totalAmount, 0);
   const pendingOrders = orders.filter(order => [OrderStatusEnum.pending, OrderStatusEnum.processing].includes(order.status)).length;
   const lowStockBooks = books.filter(book => book.stockQuantity < 2).length;
 
@@ -136,6 +159,7 @@ const AdminDashboardPage: React.FC = () => {
     users: <ManageUsers />,
     homepage: <HomepageEditor />,
     settings: <AppSettings />,
+    stockpiles: <ManageStockpiles />,
   }
 
   return (
@@ -175,8 +199,9 @@ const AdminDashboardPage: React.FC = () => {
             {/* Main Content */}
             <div className="flex-1 min-w-0">
               {selectedOrder ? (
-                <OrderDetails 
+                <OrderDetails
                   order={selectedOrder}
+                  books={books}
                   setReload={setReload}
                   formatCurrency={helper.formatPrice}
                   setSelectedOrder={setSelectedOrder}

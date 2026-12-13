@@ -6,6 +6,7 @@ import CartPage from './CartPage';
 import LoginPage from './LoginPage';
 import OrdersPage from './OrdersPage';
 import OrderDetailPage from './OrderDetailPage';
+import StockpilePage from './StockpilePage';
 import SearchPage from './SearchPage';
 import AdminDashboardPage from './AdminDashboardPage';
 import HomepagePreviewPage from './HomepagePreviewPage';
@@ -32,6 +33,7 @@ export {
   LoginPage,
   OrdersPage,
   OrderDetailPage,
+  StockpilePage,
   PageNotFound,
   SearchPage,
   NewReleases,

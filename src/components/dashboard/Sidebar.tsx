@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, LucideIcon, ShoppingBag, Users, BarChart3, Home, Settings } from "lucide-react";
+import { BookOpen, LucideIcon, ShoppingBag, Users, BarChart3, Home, Settings, PackageCheck } from "lucide-react";
 
 type SidebarProps = {
   isOpen: boolean;
@@ -17,6 +17,7 @@ export default function Sidebar(
   const ModalSelections: { name: ModalSelectionsType, Icon: LucideIcon, label: string }[] = [
     { name: 'overview', Icon: BarChart3, label: 'Overview' },
     { name: 'orders', Icon: ShoppingBag, label: 'Orders' },
+    { name: 'stockpiles', Icon: PackageCheck, label: 'Stockpiles' },
     { name: 'books', Icon: BookOpen, label: 'Books' },
     { name: 'users', Icon: Users, label: 'Users' },
     { name: 'homepage', Icon: Home, label: 'Homepage' },
@@ -33,9 +34,9 @@ export default function Sidebar(
         </div>
 
         {/* Navigation */}
-        <nav className="p-2 max-md:flex items-center w-full max-xxs:overflow-x-scroll">
+        <nav className="p-2 max-md:flex max-md:overflow-x-auto max-md:gap-2 items-center w-full customScrollBar">
           {ModalSelections.map((item, index) => (
-            <SelectionButton 
+            <SelectionButton
               key={item.name}
               name={item.name}
               Icon={item.Icon}
@@ -79,28 +80,28 @@ const SelectionButton = ({
   const isActive = activeSection === name;
 
   return (
-    <button 
-      className={`w-full text-left font-medium flex items-center p-4 rounded-lg transition-all duration-200 ${
-        isActive 
-          ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg transform scale-[1.02]' 
+    <button
+      className={`max-md:w-auto max-md:flex-shrink-0 w-full text-left font-medium flex items-center p-4 rounded-lg transition-all duration-200 ${
+        isActive
+          ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg transform scale-[1.02]'
           : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600'
-      } ${!isLast ? 'mb-1' : ''}`}
+      } ${!isLast ? 'md:mb-1' : ''}`}
       onClick={() => setActiveSection(name)}
     >
       <div className={`p-2 rounded-lg mr-3 ${
-        isActive 
-          ? 'bg-white/20' 
+        isActive
+          ? 'bg-white/20'
           : 'bg-gray-100 group-hover:bg-blue-100'
       }`}>
         <Icon className={`h-5 w-5 ${
-          isActive 
-            ? 'text-white' 
+          isActive
+            ? 'text-white'
             : 'text-gray-600 group-hover:text-blue-600'
         }`} />
       </div>
-      <span className="font-semibold">{label}</span>
+      <span className="font-semibold whitespace-nowrap">{label}</span>
       {isActive && (
-        <div className="ml-auto w-2 h-2 bg-white rounded-full"></div>
+        <div className="ml-auto max-md:hidden w-2 h-2 bg-white rounded-full"></div>
       )}
     </button>
   )

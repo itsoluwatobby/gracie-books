@@ -1,6 +1,7 @@
 import { ApplicationDB } from "../firebase/config";
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -79,6 +80,10 @@ class OrdersService {
       orders.push({ ...doc.data(), id: doc.id } as Order);
     });
     return orders;
+  };
+
+  public async deleteOrder(orderId: string) {
+    await deleteDoc(doc(this.ordersRef, orderId));
   };
 
   public async clearAllOrders() {
