@@ -159,7 +159,7 @@ const AdminDashboardPage: React.FC = () => {
     users: <ManageUsers />,
     homepage: <HomepageEditor />,
     settings: <AppSettings />,
-    stockpiles: <ManageStockpiles />,
+    stockpiles: <ManageStockpiles orders={orders} books={books} />,
   }
 
   return (

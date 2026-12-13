@@ -22,7 +22,7 @@ export default function ManageOrders(
   }: ManageOrdersProps
 ) {
 
-  const { processing, shipped, delivered, cancelled } = OrderStatusEnum;
+  const { pending, processing, shipped, delivered, cancelled } = OrderStatusEnum;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | OrderStatus>('all');
@@ -31,13 +31,14 @@ export default function ManageOrders(
   const [deleteTarget, setDeleteTarget] = useState<Order | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Processing/shipped/delivered orders must be cancelled first (which reverts their
+  // stock) before they're deletable — deleting them directly would skip that revert.
+  const isOrderDeletable = (order: Order) => [pending, cancelled].includes(order.status);
+
   const handleDeleteOrder = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || !isOrderDeletable(deleteTarget)) return;
     try {
       setIsDeleting(true);
-      if ([processing, shipped, delivered].includes(deleteTarget.status)) {
-        await bookServices.mutateBookStockQuantity(deleteTarget.items, "revert");
-      }
       await orderService.deleteOrder(deleteTarget.id);
       setReload((prev) => ({ ...prev, platform_reload: prev.platform_reload + 1, bookUpdate_reload: prev.bookUpdate_reload + 1 }));
       toast.success('Order deleted');
@@ -196,9 +197,10 @@ export default function ManageOrders(
                       View
                     </Button>
                     <button
-                      onClick={() => setDeleteTarget(order)}
-                      className="p-2 text-gray-400 hover:text-red-600"
-                      title="Delete order"
+                      onClick={() => isOrderDeletable(order) && setDeleteTarget(order)}
+                      disabled={!isOrderDeletable(order)}
+                      className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30 disabled:hover:text-gray-400 disabled:cursor-not-allowed"
+                      title={isOrderDeletable(order) ? 'Delete order' : 'Only pending or cancelled orders can be deleted'}
                     >
                       <Trash2 size={16} />
                     </button>

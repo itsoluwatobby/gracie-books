@@ -1,24 +1,39 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PackageCheck, FileWarning, Clock } from 'lucide-react';
+import { PackageCheck, FileWarning, Clock, AlertTriangle } from 'lucide-react';
 import Layout from '../components/layout/Layout';
 import { MetaTags } from '../components/layout/OGgraph';
 import Button from '../components/ui/Button';
 import useAuthContext from '../context/useAuthContext';
-import { stockpileServices } from '../services';
+import useBooksContext from '../context/useBooksContext';
+import { orderService, stockpileServices } from '../services';
 import { helper } from '../utils/helper';
-import { STOCKPILE_EXPIRY_WARNING_DAYS } from '../utils/constants';
+import { OrderStatusEnum, STOCKPILE_EXPIRY_WARNING_DAYS } from '../utils/constants';
 import LoadingContent from '../components/ui/ContentLoading';
+
+const { processing, shipped, delivered, cancelled } = OrderStatusEnum;
 
 const daysRemaining = (expiresAt: string) => {
   const ms = new Date(expiresAt).getTime() - Date.now();
   return Math.ceil(ms / (1000 * 60 * 60 * 24));
 };
 
+// An item only counts as "confirmed" once the admin has moved its order past pending —
+// same rule applied on the admin's Stockpiles view.
+const itemStatusBadge = (status: OrderStatus | undefined) => {
+  if (status === cancelled) return { label: 'Cancelled', className: 'bg-red-100 text-red-700' };
+  if (status && [processing, shipped, delivered].includes(status)) {
+    return { label: 'Confirmed', className: 'bg-green-100 text-green-700' };
+  }
+  return { label: 'Pending confirmation', className: 'bg-amber-100 text-amber-700' };
+};
+
 const StockpilePage: React.FC = () => {
   const { user, isAuthenticated } = useAuthContext() as AuthContextType;
+  const { books } = useBooksContext() as BookContextType;
   const [pile, setPile] = useState<StockPile | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,8 +43,14 @@ const StockpilePage: React.FC = () => {
     (async () => {
       try {
         setIsLoading(true);
-        const result = await stockpileServices.getActivePileForUser(user.id!);
-        if (isMounted) setPile(result);
+        const [result, userOrders] = await Promise.all([
+          stockpileServices.getActivePileForUser(user.id!),
+          orderService.getOrders(user.id!),
+        ]);
+        if (isMounted) {
+          setPile(result);
+          setOrders(userOrders ?? []);
+        }
       } catch (err: any) {
         if (isMounted) setError(err.message);
       } finally {
@@ -38,6 +59,11 @@ const StockpilePage: React.FC = () => {
     })();
     return () => { isMounted = false; };
   }, [user]);
+
+  const orderStatusById = useMemo(
+    () => new Map(orders.map((order) => [order.id, order.status])),
+    [orders],
+  );
 
   if (!isAuthenticated) {
     return (
@@ -106,26 +132,44 @@ const StockpilePage: React.FC = () => {
             </div>
 
             <div className="divide-y">
-              {pile.items.map((item) => (
-                <div key={item.id} className="p-6 flex items-center">
-                  <div className="w-14 h-20 bg-gray-100 rounded overflow-hidden mr-4 flex-shrink-0">
-                    <img
-                      src={item.book.icon || item.book.coverImage}
-                      alt={item.book.title}
-                      className="w-full h-full object-cover"
-                    />
+              {pile.items.map((item) => {
+                const status = orderStatusById.get(item.orderId);
+                const badge = itemStatusBadge(status);
+                const liveBook = books.find((b) => b.id === item.book.id);
+                const isOutOfStock = !liveBook || liveBook.stockQuantity <= 0;
+                const isPending = !status || ![processing, shipped, delivered, cancelled].includes(status);
+
+                return (
+                  <div key={item.id} className="p-6 flex items-center">
+                    <div className="w-14 h-20 bg-gray-100 rounded overflow-hidden mr-4 flex-shrink-0">
+                      <img
+                        src={item.book.icon || item.book.coverImage}
+                        alt={item.book.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="flex-grow">
+                      <h3 className="font-medium">{item.book.title}</h3>
+                      <p className="text-sm text-gray-500">
+                        Qty: {item.quantity} · Added {helper.formatTime(item.addedAt)}
+                      </p>
+                      <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${badge.className}`}>
+                          {badge.label}
+                        </span>
+                        {isPending && isOutOfStock && (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
+                            <AlertTriangle size={12} /> Currently out of stock
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="font-medium">
+                      {helper.formatPrice(item.price * item.quantity)}
+                    </div>
                   </div>
-                  <div className="flex-grow">
-                    <h3 className="font-medium">{item.book.title}</h3>
-                    <p className="text-sm text-gray-500">
-                      Qty: {item.quantity} · Added {helper.formatTime(item.addedAt)}
-                    </p>
-                  </div>
-                  <div className="font-medium">
-                    {helper.formatPrice(item.price * item.quantity)}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="p-6 border-t flex justify-between items-center font-semibold">

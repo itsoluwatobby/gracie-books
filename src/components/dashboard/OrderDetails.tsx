@@ -74,6 +74,18 @@ export default function OrderDetails(
     const isConfirming = lastSavedStatus === pending && orderDetail.status === processing;
     const wasStockDeducted = [processing, shipped, delivered].includes(lastSavedStatus);
     const isStockDeducted = [processing, shipped, delivered].includes(orderDetail.status);
+
+    if (!wasStockDeducted && isStockDeducted) {
+      const outOfStockItems = orderDetail.items.filter((item) => {
+        const book = books.find((b) => b.id === item.book.id);
+        return !book || book.stockQuantity < item.quantity;
+      });
+      if (outOfStockItems.length) {
+        toast.error(`Cannot confirm order — out of stock: ${outOfStockItems.map((item) => item.book.title).join(', ')}`);
+        return;
+      }
+    }
+
     try {
       setIsLoading(true);
       const orderInfo = await orderService.updateOrder(order.id, { status: orderDetail.status });
@@ -106,12 +118,12 @@ export default function OrderDetails(
     }
   };
 
+  const isDeletable = [pending, cancelled].includes(lastSavedStatus);
+
   const handleDelete = async () => {
+    if (!isDeletable) return;
     try {
       setIsDeleting(true);
-      if ([processing, shipped, delivered].includes(lastSavedStatus)) {
-        await bookServices.mutateBookStockQuantity(orderDetail.items, "revert");
-      }
       await orderService.deleteOrder(order.id);
       toast.success('Order deleted');
       setReload((prev) => ({ ...prev, platform_reload: prev.platform_reload + 1 }));
@@ -330,18 +342,18 @@ export default function OrderDetails(
 
           {isEditingItems && (
             <div className="mt-6 space-y-4">
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <select
                   value={bookToAdd}
                   onChange={(e) => setBookToAdd(e.target.value)}
-                  className="flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm"
+                  className="w-full sm:flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm"
                 >
                   <option value="">Add a book to this order...</option>
                   {addableBooks.map((book) => (
                     <option key={book.id} value={book.id}>{book.title} — {formatCurrency(book.price)}</option>
                   ))}
                 </select>
-                <Button variant="outline" onClick={addItem} disabled={!bookToAdd}>
+                <Button variant="outline" onClick={addItem} disabled={!bookToAdd} className="w-full sm:w-auto">
                   <Plus size={16} className="inline -mt-0.5 mr-1" /> Add
                 </Button>
               </div>
@@ -401,7 +413,13 @@ export default function OrderDetails(
 
         {/* Action Buttons */}
         <div className="flex justify-between">
-          <Button variant="danger" className="px-6 py-3" onClick={() => setShowDeleteModal(true)}>
+          <Button
+            variant="danger"
+            className="px-6 py-3"
+            onClick={() => setShowDeleteModal(true)}
+            disabled={!isDeletable}
+            title={isDeletable ? undefined : 'Only pending or cancelled orders can be deleted'}
+          >
             <Trash2 size={16} className="inline -mt-0.5 mr-1.5" /> Delete Order
           </Button>
           <div className="flex space-x-4">

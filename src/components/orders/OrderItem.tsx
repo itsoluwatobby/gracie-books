@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Package, Copy, Check, MessageCircle } from 'lucide-react';
+import { Package, Copy, Check, MessageCircle, AlertTriangle } from 'lucide-react';
 import { GetStatusIcon } from './StatusIcons';
 import { getStatusColor, getStatusText } from './helpers';
 import { helper } from '../../utils/helper';
 import { buildWhatsAppLink } from '../../utils/whatsapp';
 import useAuthContext from '../../context/useAuthContext';
+import useBooksContext from '../../context/useBooksContext';
 import toast from 'react-hot-toast';
 
 interface OrderItemProps {
@@ -14,8 +15,10 @@ interface OrderItemProps {
 
 const OrderItem: React.FC<OrderItemProps> = ({ order }) => {
   const { app } = useAuthContext();
+  const { books } = useBooksContext() as BookContextType;
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState(false);
+  const isPending = order.status === 'pending';
 
   const buildOrderMessage = () => {
     const bookList = order.items.map(item => `• ${item.book.title} x${item.quantity} — ${helper.formatPrice(item.book.price * item.quantity)}`).join('\n');
@@ -69,32 +72,41 @@ const OrderItem: React.FC<OrderItemProps> = ({ order }) => {
       <div className="border-t border-gray-200 pt-4">
         <h3 className="font-medium mb-3">Items ({order.items.length})</h3>
         <div className="space-y-4">
-          {order.items.map((item, index) => (
-            <div key={index} className="flex justify-between items-center">
-              <div className="flex items-center">
-                <div className="bg-gray-100 w-14 h-12 flex items-center justify-center rounded-sm mr-4">
-                  {
-                    !failedImages.has(item.book?.id) && (item.book?.coverImage || item.book?.icon) ?
-                      <img
-                        src={failedImages.has(item.book?.id) ? item.book?.icon : item.book?.coverImage}
-                        alt={item.book?.title}
-                        onError={() => setFailedImages(prev => new Set(prev).add(item.book?.id))}
-                        className="w-full h-full object-cover rounded-sm"
-                      />
-                    :
-                      <Package className="text-gray-500" />
-                  }
+          {order.items.map((item, index) => {
+            const liveBook = books.find((b) => b.id === item.book.id);
+            const isOutOfStock = !liveBook || liveBook.stockQuantity <= 0;
+            return (
+              <div key={index} className="flex justify-between items-center">
+                <div className="flex items-center">
+                  <div className="bg-gray-100 w-14 h-12 flex items-center justify-center rounded-sm mr-4">
+                    {
+                      !failedImages.has(item.book?.id) && (item.book?.coverImage || item.book?.icon) ?
+                        <img
+                          src={failedImages.has(item.book?.id) ? item.book?.icon : item.book?.coverImage}
+                          alt={item.book?.title}
+                          onError={() => setFailedImages(prev => new Set(prev).add(item.book?.id))}
+                          className="w-full h-full object-cover rounded-sm"
+                        />
+                      :
+                        <Package className="text-gray-500" />
+                    }
+                  </div>
+                  <div>
+                    <h4 className="font-medium">{item.book.title}</h4>
+                    <div className="text-sm text-gray-500">Qty: {item.quantity}</div>
+                    {isPending && isOutOfStock && (
+                      <div className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-100 px-2 py-0.5 rounded-full mt-1">
+                        <AlertTriangle size={12} /> Currently out of stock
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <h4 className="font-medium">{item.book.title}</h4>
-                  <div className="text-sm text-gray-500">Qty: {item.quantity}</div>
+                <div className="font-medium">
+                  {helper.formatPrice(item.price)}
                 </div>
               </div>
-              <div className="font-medium">
-                {helper.formatPrice(item.price)}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

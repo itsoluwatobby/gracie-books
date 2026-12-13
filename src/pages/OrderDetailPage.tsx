@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
-import { Package, CheckCircle, ArrowLeft, MapPin, Copy, Check, MessageCircle } from 'lucide-react';
+import { Package, CheckCircle, ArrowLeft, MapPin, Copy, Check, MessageCircle, AlertTriangle } from 'lucide-react';
 import Layout from '../components/layout/Layout';
 import { MetaTags } from '../components/layout/OGgraph';
 import Button from '../components/ui/Button';
 import useAuthContext from '../context/useAuthContext';
+import useBooksContext from '../context/useBooksContext';
 import { GetStatusIcon } from '../components/orders/StatusIcons';
 import { getStatusColor, getStatusText, getTrackingSteps } from '../components/order/helper';
 import { orderService } from '../services/order.service';
@@ -17,6 +18,7 @@ import toast from 'react-hot-toast';
 const OrderDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { user, app } = useAuthContext();
+  const { books } = useBooksContext() as BookContextType;
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -172,15 +174,16 @@ const OrderDetailPage: React.FC = () => {
               <h2 className="text-lg font-semibold mb-4">Order Items</h2>
               <div className="divide-y">
                 {order.items.map((item, index) => {
-                  // const book = getBookById(item.bookId);
+                  const liveBook = books.find((b) => b.id === item.book.id);
+                  const isOutOfStock = !liveBook || liveBook.stockQuantity <= 0;
                   return (
                     <div key={index} className="py-4 flex items-center">
                       <div className="w-16 h-24 bg-gray-100 rounded overflow-hidden mr-4">
                         {
                           (item.book?.coverImage || item.book?.icon) ? (
-                            <img 
-                              src={item.book?.icon ? item.book?.icon : item.book.coverImage} 
-                              alt={item.book.title} 
+                            <img
+                              src={item.book?.icon ? item.book?.icon : item.book.coverImage}
+                              alt={item.book.title}
                               className="w-full h-full object-cover"
                             />
                           ) : (
@@ -200,6 +203,11 @@ const OrderDetailPage: React.FC = () => {
                           <span className="mx-2 text-gray-300">•</span>
                           <span className="text-sm text-gray-500">{helper.formatPrice(item.book.price)} each</span>
                         </div>
+                        {order.status === 'pending' && isOutOfStock && (
+                          <div className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-100 px-2 py-0.5 rounded-full mt-1.5">
+                            <AlertTriangle size={12} /> Currently out of stock
+                          </div>
+                        )}
                       </div>
                       <div className="font-medium">{helper.formatPrice(item.price)}</div>
                     </div>

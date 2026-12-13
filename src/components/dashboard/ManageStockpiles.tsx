@@ -1,12 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useState } from 'react';
-import { Phone, Mail, PackageCheck, PackageX, Search } from 'lucide-react';
+import { Phone, Mail, PackageCheck, PackageX, Search, Eye } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { stockpileServices } from '../../services';
 import { helper } from '../../utils/helper';
-import { STOCKPILE_EXPIRY_WARNING_DAYS } from '../../utils/constants';
+import { STOCKPILE_EXPIRY_WARNING_DAYS, OrderStatusEnum } from '../../utils/constants';
 import ConfirmModal from '../ui/ConfirmModal';
 import LoadingContent from '../ui/ContentLoading';
+import StockpileDetails from './StockpileDetails';
+
+const { processing, shipped, delivered, cancelled } = OrderStatusEnum;
 
 const daysRemaining = (expiresAt: string) => {
   const ms = new Date(expiresAt).getTime() - Date.now();
@@ -20,13 +23,37 @@ const urgencyClass = (days: number) => {
   return 'bg-green-100 text-green-800';
 };
 
-export default function ManageStockpiles() {
+// An item only counts as "confirmed" once the admin has moved its order past pending —
+// mirrors the same pending-until-confirmed rule applied to regular orders.
+const itemStatusBadge = (status: OrderStatus | undefined) => {
+  if (status === cancelled) return { label: 'Cancelled', className: 'bg-red-100 text-red-700' };
+  if (status && [processing, shipped, delivered].includes(status)) {
+    return { label: 'Confirmed', className: 'bg-green-100 text-green-700' };
+  }
+  return { label: 'Pending', className: 'bg-amber-100 text-amber-700' };
+};
+
+type ManageStockpilesProps = {
+  orders: Order[];
+  books: Book[];
+};
+
+export default function ManageStockpiles({ orders, books }: ManageStockpilesProps) {
+  const orderStatusById = useMemo(
+    () => new Map(orders.map((order) => [order.id, order.status])),
+    [orders],
+  );
+  const isItemOutOfStock = (bookId: string) => {
+    const book = books.find((b) => b.id === bookId);
+    return !book || book.stockQuantity <= 0;
+  };
   const [piles, setPiles] = useState<StockPile[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [sendingReminderId, setSendingReminderId] = useState<string | null>(null);
+  const [viewTarget, setViewTarget] = useState<StockPile | null>(null);
   const [cancelTarget, setCancelTarget] = useState<StockPile | null>(null);
   const [fulfillTarget, setFulfillTarget] = useState<StockPile | null>(null);
   const [isClosing, setIsClosing] = useState(false);
@@ -150,7 +177,12 @@ export default function ManageStockpiles() {
                         <div className="text-xs text-gray-500">{pile.customerEmail}</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {pile.items.length} item{pile.items.length === 1 ? '' : 's'}
+                        <button
+                          onClick={() => setViewTarget(pile)}
+                          className="text-blue-700 hover:text-blue-900 hover:underline font-medium"
+                        >
+                          {pile.items.length} item{pile.items.length === 1 ? '' : 's'}
+                        </button>
                         <div className="text-xs text-gray-400">{helper.formatPrice(total)}</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -166,6 +198,13 @@ export default function ManageStockpiles() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm">
                         <div className="flex justify-end items-center gap-1 flex-wrap">
+                          <button
+                            onClick={() => setViewTarget(pile)}
+                            className="p-2 text-gray-500 hover:text-blue-700"
+                            title="View items"
+                          >
+                            <Eye size={16} />
+                          </button>
                           <a
                             href={`tel:${pile.customerPhone}`}
                             className="p-2 text-gray-500 hover:text-blue-700"
@@ -205,6 +244,20 @@ export default function ManageStockpiles() {
           </div>
         )}
       </div>
+
+      {viewTarget && (
+        <StockpileDetails
+          pile={viewTarget}
+          formatItemStatus={(orderId) => itemStatusBadge(orderStatusById.get(orderId))}
+          isItemOutOfStock={(bookId) => isItemOutOfStock(bookId)}
+          daysRemaining={daysRemaining(viewTarget.expiresAt)}
+          isSendingReminder={sendingReminderId === viewTarget.id}
+          onClose={() => setViewTarget(null)}
+          onSendReminder={() => handleSendReminder(viewTarget)}
+          onMarkFulfilled={() => { setViewTarget(null); setFulfillTarget(viewTarget); }}
+          onCancelPile={() => { setViewTarget(null); setCancelTarget(viewTarget); }}
+        />
+      )}
 
       {fulfillTarget && (
         <ConfirmModal
