@@ -26,6 +26,8 @@ import { cartService } from "./cart.service";
 class BookServices {
   goodReadsBaseURL = "https://audio-book-server.onrender.com/api/v1/books/rating";
   googleAPIBaseURL = "https://www.googleapis.com/books/v1/volumes";
+  openLibraryBaseURL = "https://openlibrary.org/search.json";
+  openLibraryCoverBaseURL = "https://covers.openlibrary.org/b/id";
 
   private booksRef = collection(ApplicationDB, StorageModels.books);
 
@@ -230,6 +232,19 @@ class BookServices {
     return result.data.data;
   }
 
+  // Open Library: free, no API key, and (unlike Firebase Storage pre-CORS-fix)
+  // its cover server already sends Access-Control-Allow-Origin: *, so these work
+  // as WebGL textures too if picked as a book's final cover.
+  async openLibraryAPIFetch(query: string) {
+    const result = await axios.get<OpenLibrarySearchResponse>(
+      this.openLibraryBaseURL,
+      {
+        params: { q: query, limit: 10, fields: 'cover_i' },
+      },
+    );
+    return result.data.docs;
+  }
+
   public generateKeywords(title: string): string[] {
     const words = title.toLowerCase().split(/\s+/);
     const keywords = new Set<string>();
@@ -250,6 +265,13 @@ class BookServices {
       const volumes = await this.googleAPIFetch(query);
       const normalizeResult: Partial<Book>[] = volumes?.slice(0,10)?.map((volume) => {
         const bookInfo = volume.volumeInfo;
+        const imageLinks = bookInfo?.imageLinks ?? {};
+        // Every size Google actually returned, largest-first, so the admin's
+        // thumbnail row offers real candidates instead of just one guess.
+        const candidateImages = [
+          imageLinks.extraLarge, imageLinks.large, imageLinks.medium,
+          imageLinks.small, imageLinks.thumbnail, imageLinks.smallThumbnail,
+        ].filter((url): url is string => !!url);
         return {
           id: nanoid(),
           title: bookInfo.title.toLowerCase(),
@@ -257,9 +279,13 @@ class BookServices {
           authors: bookInfo?.authors ?? [],
           description: bookInfo?.description ?? "",
           price: 0,
-          icon: bookInfo?.imageLinks?.thumbnail ?? "",
-          coverImage: bookInfo?.previewLink ?? "",
-          previewImages: Object.values(bookInfo.imageLinks),
+          icon: imageLinks.thumbnail ?? imageLinks.smallThumbnail ?? "",
+          // previewLink is Google's book-page URL, not an image — using it here
+          // as the cover was a bug (would 404 as an <img src>, with every page
+          // that renders coverImage directly, not just the admin form, falling
+          // back to icon only because of a try/catch-style onError handler).
+          coverImage: candidateImages[0] ?? "",
+          previewImages: candidateImages,
           isbn: "",
           publicationDate: bookInfo.publishedDate,
           publisher: bookInfo?.publisher ?? "",
@@ -302,6 +328,38 @@ class BookServices {
       });
       return normalizeResult;
     }
+  }
+
+  // Used by the admin thumbnail picker's "find more covers online" action.
+  // Unlike fetchBookDetails (which stops at the first source that succeeds, for
+  // normalized single-book imports), this queries every cover source in parallel
+  // and merges whatever comes back — more reputable platforms contributing means
+  // more candidate thumbnails, and one source being down/rate-limited (e.g.
+  // Google's shared free-tier quota) doesn't block the other two.
+  public async searchCoverImages(query: string): Promise<string[]> {
+    const [google, goodreads, openLibrary] = await Promise.allSettled([
+      this.googleAPIFetch(query),
+      this.goodReadAPIFetch(query),
+      this.openLibraryAPIFetch(query),
+    ]);
+
+    const urls: (string | undefined)[] = [];
+
+    if (google.status === 'fulfilled') {
+      google.value?.forEach((volume) => {
+        urls.push(...Object.values(volume.volumeInfo?.imageLinks ?? {}));
+      });
+    }
+    if (goodreads.status === 'fulfilled') {
+      goodreads.value?.forEach((book) => urls.push(book.imageUrl));
+    }
+    if (openLibrary.status === 'fulfilled') {
+      openLibrary.value?.forEach((doc) => {
+        if (doc.cover_i) urls.push(`${this.openLibraryCoverBaseURL}/${doc.cover_i}-L.jpg`);
+      });
+    }
+
+    return Array.from(new Set(urls.filter((url): url is string => !!url)));
   }
 
   public searchBooks(query: string, books: Book[]): Book[] {

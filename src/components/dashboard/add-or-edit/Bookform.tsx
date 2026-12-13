@@ -3,12 +3,15 @@ import {
   Book,
   Building2,
   Calendar,
+  Check,
   DollarSign,
   FileText,
   Hash,
   Image,
   ImageIcon,
+  Loader2,
   Package,
+  Search,
   Star,
   User,
   AlertCircle,
@@ -54,6 +57,8 @@ export const BookForm: React.FC<BookFormProps> = ({
   const [coverImageError, setCoverImageError] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
+  const [webCovers, setWebCovers] = useState<string[]>([]);
+  const [isFetchingCovers, setIsFetchingCovers] = useState(false);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0] ?? null;
@@ -179,6 +184,44 @@ export const BookForm: React.FC<BookFormProps> = ({
     setShowBookModal(false);
   };
 
+  // Every candidate the admin can pick from: whatever came back with the search
+  // result (previewImages), plus anything found via "find covers online", plus
+  // the book's current icon/coverImage themselves (relevant when editing a book
+  // that predates this picker, which may have one set but no previewImages at all).
+  const thumbnailCandidates = Array.from(new Set(
+    [...(bookForm.previewImages ?? []), ...webCovers, bookForm.icon, bookForm.coverImage]
+      .filter((url): url is string => !!url)
+  ));
+
+  const selectThumbnail = (url: string) => {
+    setFile(null);
+    setBookForm({ ...bookForm, coverImage: url, icon: url });
+    setCoverImageError(false);
+  };
+
+  const handleFindCoversOnline = async () => {
+    const query = [bookForm.title, bookForm.authors?.[0]].filter(Boolean).join(' ').trim();
+    if (!query) {
+      toast.error('Enter a title first');
+      return;
+    }
+    setIsFetchingCovers(true);
+    try {
+      const urls = await bookServices.searchCoverImages(query);
+      const newOnes = urls.filter((url) => !thumbnailCandidates.includes(url));
+      if (!newOnes.length) {
+        toast.error('No additional covers found online');
+      } else {
+        setWebCovers((prev) => Array.from(new Set([...prev, ...urls])));
+        toast.success(`Found ${newOnes.length} more cover option${newOnes.length === 1 ? '' : 's'}`);
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to fetch covers online');
+    } finally {
+      setIsFetchingCovers(false);
+    }
+  };
+
   const previewSrc = file
     ? URL.createObjectURL(file)
     : coverImageError
@@ -251,6 +294,48 @@ export const BookForm: React.FC<BookFormProps> = ({
               )}
             </div>
           </label>
+
+          {/* Thumbnail candidates — every size/edition we have for this book, plus
+              anything found online, so the admin can pick instead of being stuck
+              with whichever one happened to get auto-selected. */}
+          {(thumbnailCandidates.length > 0 || bookForm.title) && (
+            <div className="mb-2 -mt-1">
+              {thumbnailCandidates.length > 0 && (
+                <div className="flex gap-2 overflow-x-auto pb-1 mb-2">
+                  {thumbnailCandidates.map((url) => {
+                    const isActive = !file && bookForm.coverImage === url;
+                    return (
+                      <button
+                        key={url}
+                        type="button"
+                        onClick={() => selectThumbnail(url)}
+                        className={`relative flex-shrink-0 size-14 rounded-md overflow-hidden border-2 transition-colors ${
+                          isActive ? 'border-blue-600' : 'border-transparent hover:border-gray-300'
+                        }`}
+                        title="Use this thumbnail"
+                      >
+                        <img src={url} className="w-full h-full object-cover" alt="" />
+                        {isActive && (
+                          <span className="absolute bottom-0 right-0 bg-blue-600 text-white rounded-tl-md p-0.5">
+                            <Check size={10} />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={handleFindCoversOnline}
+                disabled={isFetchingCovers || !bookForm.title?.trim()}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-900 disabled:text-gray-300 disabled:cursor-not-allowed"
+              >
+                {isFetchingCovers ? <Loader2 size={13} className="animate-spin" /> : <Search size={13} />}
+                Find more covers online
+              </button>
+            </div>
+          )}
 
           <div className="flex items-center justify-between gap-10 max-xxs:flex-col">
             <Input

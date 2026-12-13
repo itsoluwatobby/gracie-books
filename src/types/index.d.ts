@@ -283,15 +283,28 @@ type GoogleResponse = {
     maturityRating: string, // not returned
     allowAnonLogging: false,
     contentVersion: string,
-    imageLinks: {
-      smallThumbnail: string,
-      thumbnail: string
+    imageLinks?: {
+      smallThumbnail?: string,
+      thumbnail?: string,
+      small?: string,
+      medium?: string,
+      large?: string,
+      extraLarge?: string,
     },
     language: string,
     previewLink: string,
     infoLink: string,
     canonicalVolumeLink: string
   }
+}
+
+type OpenLibrarySearchResponse = {
+  docs: {
+    title?: string,
+    author_name?: string[],
+    isbn?: string[],
+    cover_i?: number,
+  }[],
 }
 
 type GracieAudioAPIGoodReadResponse = {
