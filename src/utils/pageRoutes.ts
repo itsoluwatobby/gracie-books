@@ -9,6 +9,7 @@ export const PageRoutes = {
   dashboard: '/dashboard',
   homepagePreview: '/dashboard/homepage-preview',
   genres: '/genres',
+  walkIn: '/walk-in',
   checkout: '/checkout',
   orders: '/orders',
   stockpile: '/stockpile',

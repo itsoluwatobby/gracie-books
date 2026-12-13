@@ -1,4 +1,6 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { LoaderIcon } from 'lucide-react';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { HelmetProvider } from 'react-helmet-async';
@@ -35,6 +37,16 @@ import AuthLayout from './components/layout/AuthLayout';
 import { ProtectedRoutes } from './components/layout/ProtectedRoutes';
 import { BooksProvider } from './context/BooksContext';
 
+// Lazy-loaded directly (bypassing the pages barrel) so the heavy three.js/R3F
+// bundle this page depends on is only ever fetched by visitors who open it —
+// it never adds weight to the homepage or any other route's initial load.
+const WalkInPage = lazy(() => import('./pages/WalkInPage'));
+
+const WalkInFallback = () => (
+  <div className="fixed inset-0 bg-[#e7ecf5] flex items-center justify-center">
+    <LoaderIcon className="rounded-full size-14 text-blue-700 animate-spin" />
+  </div>
+);
 
 function App() {
 
@@ -76,6 +88,14 @@ function App() {
                   <Route path={PageRoutes.search} element={<SearchPage />} />
                   <Route path={PageRoutes.newRelease} element={<NewReleases />} />
                   <Route path={PageRoutes.genres} element={<GenrePage />} />
+                  <Route
+                    path={PageRoutes.walkIn}
+                    element={(
+                      <Suspense fallback={<WalkInFallback />}>
+                        <WalkInPage />
+                      </Suspense>
+                    )}
+                  />
         
                   <Route path={PageRoutes.aboutUs} element={<AboutUsPage />} />
                   <Route path={PageRoutes.termsAndConditions} element={<TermsConditionsPage />} />

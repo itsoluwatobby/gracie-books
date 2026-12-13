@@ -322,7 +322,7 @@ type Reloads = Record<ReloadKeys, number>;
 
 type Pagination<T> = {
   pageSize?: number;
-  orderByField?: "createdAt" | "price" | "title"
+  orderByField?: "createdAt" | "price" | "title" | "rating";
   orderDirection?: 'asc' | 'desc';
   lastDoc?: T;
 }

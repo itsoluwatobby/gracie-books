@@ -61,7 +61,7 @@ class UsersService {
     return null;
   };
 
-  public async getUserById(userId: string) {
+  public async getUserById(userId: string): Promise<UserInfo | null> {
     const q = query(this.usersRef, where("id", "==", userId));
     const querySnapShot = await getDocs(q);
 

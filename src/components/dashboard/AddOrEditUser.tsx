@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { ChangeEvent, FormEvent, useEffect, useState } from "react"
 import Button from "../ui/Button"
 import Input from "../ui/Input"
@@ -20,7 +19,6 @@ export const AddOrEditUser: React.FC<AddOrEditUserProps> = (
   const [userDetails, setUserDetails] = useState<Partial<UserInfo>>({});
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -67,7 +65,6 @@ export const AddOrEditUser: React.FC<AddOrEditUserProps> = (
       setUserDetails({});
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
-      setError(err.message);
       toast.error(err.message);
     } finally {
       setIsLoading(false);

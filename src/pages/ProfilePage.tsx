@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useEffect, useState } from 'react';
 import { User, MapPin, CreditCard as Edit2, Save, X } from 'lucide-react';
 import Layout from '../components/layout/Layout';
@@ -18,7 +17,6 @@ const ProfilePage: React.FC = () => {
   const [isEditing, setIsEditing] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState<Partial<UserInfo>>({});
 
   useEffect(() => {
@@ -72,7 +70,6 @@ const ProfilePage: React.FC = () => {
       setFormData(data as UserInfo);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
-      setError(err.message);
       toast.error(err.message);
     } finally {
       setIsLoading(false);

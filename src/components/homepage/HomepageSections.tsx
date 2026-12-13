@@ -3,6 +3,7 @@ import useAuthContext from '../../context/useAuthContext';
 import { useGetBooks } from '../../hooks/useGetBooks';
 import { useHomepageConfig } from '../../hooks/useHomepageConfig';
 import SectionRenderer, { BookGridData } from './SectionRenderer';
+import WalkInBanner from './WalkInBanner';
 
 type HomepageSectionsProps = {
   variant?: 'live' | 'draft';
@@ -48,15 +49,21 @@ const HomepageSections: React.FC<HomepageSectionsProps> = ({ variant = 'live' })
 
   if (sectionsLoading) return null;
 
+  const heroIndex = sections.findIndex((section) => section.type === 'hero');
+
   return (
     <>
-      {sections.map((section) => (
-        <SectionRenderer
-          key={section.id}
-          section={section}
-          bookGridData={bookGridData}
-          appName={app.name}
-        />
+      {sections.map((section, index) => (
+        <React.Fragment key={section.id}>
+          <SectionRenderer
+            section={section}
+            bookGridData={bookGridData}
+            appName={app.name}
+          />
+          {/* Right after the hero (or first, if no hero section exists) — a fixed
+              entry point, not part of the configurable CMS sections above/below it. */}
+          {index === (heroIndex === -1 ? 0 : heroIndex) && <WalkInBanner />}
+        </React.Fragment>
       ))}
     </>
   );

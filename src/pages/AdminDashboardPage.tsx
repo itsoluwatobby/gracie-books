@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Menu } from 'lucide-react';
@@ -50,8 +49,6 @@ const AdminDashboardPage: React.FC = () => {
   const [showBookModal, setShowBookModal] = useState(false);
   const [editBook, setEditBook] = useState<Book | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
 
   const [books, setBooks] = useState<Book[]>([]);
   const [appState, setAppState] = useState<AppState>(initAppState);
@@ -85,14 +82,11 @@ const AdminDashboardPage: React.FC = () => {
       if (!isMounted) return;
 
       try {
-        setIsLoading(true);
         const orderItems = await orderService.getAllOrders();
         setOrders(orderItems ?? []);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setIsLoading(false);
+        console.error(err.message);
       }
     })();
 
