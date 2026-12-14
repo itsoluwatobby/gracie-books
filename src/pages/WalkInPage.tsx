@@ -54,28 +54,36 @@ export default function WalkInPage() {
         description={`Take a 3D walk through ${app.name}'s store — browse genres and featured books as if you were really here.`}
       />
 
-      {/* Chrome overlay — deliberately minimal so it doesn't compete with the scene */}
-      <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between p-4 pointer-events-none">
+      {/* Chrome overlay — deliberately minimal so it doesn't compete with the scene.
+          Below ~640px, up to 3 buttons (Back / Enable Tilt / Browse Books) were
+          being squeezed into one row as full-text pills with no room to breathe —
+          they'd end up touching edge-to-edge or wrapping onto 3 lines. Collapsing
+          to icon-only below that breakpoint keeps every button compact, tappable,
+          and clearly separated regardless of how many are showing at once. */}
+      <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between p-3 sm:p-4 pointer-events-none">
         <Link
           to={PageRoutes.home}
-          className="pointer-events-auto inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm text-blue-900 font-medium px-4 py-2 rounded-full shadow-md hover:bg-white transition-colors"
+          title="Back"
+          className="pointer-events-auto inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm text-blue-900 font-medium p-2.5 sm:px-4 sm:py-2 rounded-full shadow-md hover:bg-white transition-colors"
         >
-          <ArrowLeft size={16} /> Back
+          <ArrowLeft size={16} /> <span className="hidden sm:inline">Back</span>
         </Link>
         <div className="flex items-center gap-2">
           {needsTiltPermission && (
             <button
               onClick={handleEnableTilt}
-              className="pointer-events-auto inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm text-blue-900 font-medium px-4 py-2 rounded-full shadow-md hover:bg-white transition-colors"
+              title="Enable Tilt to Look Around"
+              className="pointer-events-auto inline-flex items-center gap-1.5 bg-white/90 backdrop-blur-sm text-blue-900 font-medium p-2.5 sm:px-4 sm:py-2 rounded-full shadow-md hover:bg-white transition-colors"
             >
-              <Compass size={16} /> Enable Tilt to Look Around
+              <Compass size={16} /> <span className="hidden sm:inline">Enable Tilt to Look Around</span>
             </button>
           )}
           <Link
             to={PageRoutes.books}
-            className="pointer-events-auto inline-flex items-center gap-1.5 bg-blue-700 text-white font-medium px-4 py-2 rounded-full shadow-md hover:bg-blue-800 transition-colors"
+            title="Browse All Books"
+            className="pointer-events-auto inline-flex items-center gap-1.5 bg-blue-700 text-white font-medium p-2.5 sm:px-4 sm:py-2 rounded-full shadow-md hover:bg-blue-800 transition-colors"
           >
-            <BookOpen size={16} /> Browse All Books
+            <BookOpen size={16} /> <span className="hidden sm:inline">Browse All Books</span>
           </Link>
         </div>
       </div>
