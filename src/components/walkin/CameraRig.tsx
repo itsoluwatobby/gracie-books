@@ -65,10 +65,36 @@ export default function CameraRig({ waypoints, progressBarRef }: CameraRigProps)
 
     // Mobile: tilt the device left/right to look around — a separate input
     // channel from touch-scrolling, so it doesn't fight the swipe-to-walk gesture.
+    //
+    // Two things made this feel way too sensitive: (1) it assumed everyone holds
+    // their device at a fixed ~60° angle, which is wrong for most postures and
+    // especially wrong on an iPad (usually held much flatter) — any mismatch
+    // there reads as unwanted rotation before the person has tilted at all. (2)
+    // raw tilt in degrees was amplified 1.4x with no deadzone, so ordinary hand
+    // tremor (worse on a heavier iPad) constantly fed small "intentional" input.
+    // Fix: calibrate whatever angle they're already holding it at as "center" on
+    // the first reading, work in deltas from there, add a small deadzone, and
+    // use a gentler multiplier so it takes a deliberate tilt to look fully aside.
+    let baseGamma: number | null = null;
+    let baseBeta: number | null = null;
+    const TILT_DEADZONE = 2;
+    const TILT_SENSITIVITY = 0.55;
+
     const handleOrientation = (e: DeviceOrientationEvent) => {
       if (e.gamma == null || e.beta == null) return;
-      targetYaw.current = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(e.gamma) * 1.4, -MAX_YAW, MAX_YAW);
-      targetPitch.current = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(e.beta - 60) * 0.5, -MAX_PITCH, MAX_PITCH);
+      if (baseGamma === null || baseBeta === null) {
+        baseGamma = e.gamma;
+        baseBeta = e.beta;
+        return;
+      }
+
+      let deltaGamma = e.gamma - baseGamma;
+      let deltaBeta = e.beta - baseBeta;
+      if (Math.abs(deltaGamma) < TILT_DEADZONE) deltaGamma = 0;
+      if (Math.abs(deltaBeta) < TILT_DEADZONE) deltaBeta = 0;
+
+      targetYaw.current = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(deltaGamma) * TILT_SENSITIVITY, -MAX_YAW, MAX_YAW);
+      targetPitch.current = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(deltaBeta) * TILT_SENSITIVITY, -MAX_PITCH, MAX_PITCH);
     };
 
     window.addEventListener('mousemove', handleMouseMove);
